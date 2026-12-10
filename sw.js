@@ -1,4 +1,4 @@
-var CACHE = "slk-v40";
+var CACHE = "slk-v41";
 var ASSETS = [
   "./",
   "./index.html",
@@ -13,6 +13,10 @@ var ASSETS = [
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./og.png",
+  "./photos/tvm.jpg",
+  "./photos/gate.jpg",
+  "./photos/ticket.jpg",
+  "./photos/gate-open.jpg",
   "./icons/qr-live.svg",
   "./icons/qr-public.svg"
 ];
