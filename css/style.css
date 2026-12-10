@@ -480,3 +480,8 @@ button.staff { display: block; width: 100%; text-align: left; border: 0; font-fa
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .78rem;
 }
 .sh-panel .sheet-x { top: .9rem; right: .9rem; }
+
+/* ---------- real photos ---------- */
+.ph { margin: .8rem 0 .2rem; }
+.ph img { display: block; width: 100%; height: auto; border-radius: var(--r-md); border: 1px solid var(--border-subtle); background: var(--bg-sunk); }
+.ph figcaption { font-size: .8rem; color: var(--text-secondary); margin-top: .4rem; line-height: 1.45; }
