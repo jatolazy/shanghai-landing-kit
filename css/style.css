@@ -485,3 +485,7 @@ button.staff { display: block; width: 100%; text-align: left; border: 0; font-fa
 .ph { margin: .8rem 0 .2rem; }
 .ph img { display: block; width: 100%; height: auto; border-radius: var(--r-md); border: 1px solid var(--border-subtle); background: var(--bg-sunk); }
 .ph figcaption { font-size: .8rem; color: var(--text-secondary); margin-top: .4rem; line-height: 1.45; }
+
+/* ---------- feedback: counters and the longer privacy note (v1.3.4) ---------- */
+.fbcount { display: block; text-align: right; font-size: .72rem; color: var(--text-secondary); margin-top: .2rem; }
+.fbnote.sm { font-size: .72rem; opacity: .85; margin-top: .3rem; line-height: 1.5; }
