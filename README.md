@@ -51,16 +51,17 @@ Any static server works (Nginx, `npx serve`, GitHub Pages, Cloudflare Pages). Th
 
 ## Configure feedback
 
-The Help screen has an in-app form that forwards messages to your email via [FormSubmit.co](https://formsubmit.co/) — no backend needed.
+The Help screen has an in-app form. Submissions are **persisted to a WorkBuddy Cloud Service database** (the `feedback` table, anonymous insert), with **email forwarding via [FormSubmit.co](https://formsubmit.co/) as a fallback** if the cloud write fails.
 
-1. Open `js/config.js`.
-2. Set `feedbackEmail` to the address that should receive messages.
-3. (Optional) Set `repoUrl` to this repo's URL to show a "report on GitHub" link under the form.
-4. Submit one test message from the deployed page. FormSubmit sends a confirmation email to that address the first time — click the link once to activate delivery. After that, submissions arrive normally.
+All settings live in `js/config.js`:
 
-Set `feedbackEmail` to a placeholder (the default) to disable the form cleanly — the app will tell users feedback isn't set up on this copy.
+- `cloud` — the public config (`endpoint`, `oauthRelayBaseUrl`, `publishableKey`) of the WorkBuddy Cloud Service environment. Visitors can submit feedback without signing in; RLS allows anonymous `INSERT` only, so no one can read or delete other people's messages. Data is viewable in the WorkBuddy cloud-service management panel.
+- `feedbackEmail` — address for the email fallback. If you remove the `cloud` block, the form falls back entirely to FormSubmit.
+- `repoUrl` — (optional) shows a "report on GitHub" link under the form.
 
-No personal data is stored or tracked. The app sends only the message text, an optional reply email, and the chosen category/language.
+**If you fork this repo**: the shipped `cloud` config belongs to the original app and its Origin is locked to the original domain — cloud writes will be rejected on your domain. Remove the `cloud` block to use the FormSubmit-only path, then set `feedbackEmail` to your own address. On the first FormSubmit delivery, click the confirmation link sent to that address once to activate it.
+
+No personal data is tracked. The app stores only the message text, an optional reply email, chosen category/language, and the current tab.
 
 ## Contributing
 
