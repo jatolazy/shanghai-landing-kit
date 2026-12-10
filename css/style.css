@@ -270,6 +270,8 @@ p { margin: 0 0 .75rem; }
 
 .toast {
   position: fixed; left: 50%; bottom: 5.5rem; transform: translate(-50%, .7rem);
+  /* above both sheets: "Link copied" has to be visible while the share panel is open */
+  z-index: 90;
   background: var(--text-primary); color: #fff; font-size: .88rem; padding: .6rem 1rem; border-radius: 999px;
   opacity: 0; pointer-events: none; transition: .2s; max-width: 85vw; text-align: center;
 }
