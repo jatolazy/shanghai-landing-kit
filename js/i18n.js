@@ -154,6 +154,11 @@ window.I18N = {
   "help.hotV":    { en: "6437 0000", ja: "6437 0000", ko: "6437 0000" },
   "help.cenK":    { en: "Airport service centre", ja: "空港サービスセンター", ko: "공항 서비스센터" },
   "help.cenV":    { en: "Arrivals hall \u00b7 24 hours", ja: "到着ロビー\u00b7 24時間", ko: "도착홀 \u00b7 24시간" },
+  "help.p1":      { en: "This card will not open the gate", ja: "このカードで改札が開きません", ko: "이 카드로 개찰구가 열리지 않습니다" },
+  "help.p2":      { en: "I want to top up 50 yuan", ja: "50元チャージしたいです", ko: "50위안 충전하고 싶습니다" },
+  "help.p3":      { en: "I missed my stop", ja: "乗り過ごしました", ko: "정거장을 지나쳤습니다" },
+  "help.p4":      { en: "One single ticket to People's Square, please", ja: "人民広場までの片道切符を1枚ください", ko: "인민광장까지 편도 승차권 한 장 주세요" },
+  "help.p5":      { en: "This machine will not take my card", ja: "この券売機はカードを受け付けません", ko: "이 발매기가 카드를 받지 않습니다" },
 
   "sim.fb1": { en: "The maglev stops at Longyang Road. You would still drag your bags onto a metro. Line 2 goes straight in.", ja: "リニアは龍陽路止まり。そこから荷物を持って地下鉄に乗り換えです。2号線なら直通。", ko: "자기부상은 룽양루까지만. 거기서 짐을 들고 지하철로 갈아타야 합니다. 2호선은 직통입니다." },
   "sim.fb2": { en: "All four are on Line 2, but only People's Square is your stop.", ja: "4つとも2号線ですが、降りるのは人民広場だけ。", ko: "네 곳 모두 2호선이지만 내리는 곳은 인민광장뿐입니다." },
