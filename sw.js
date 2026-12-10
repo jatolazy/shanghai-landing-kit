@@ -1,4 +1,4 @@
-var CACHE = "slk-v31";
+var CACHE = "slk-v37";
 var ASSETS = [
   "./",
   "./index.html",
@@ -8,7 +8,11 @@ var ASSETS = [
   "./js/app.js",
   "./vendor/workbuddy-cloud-sdk.js",
   "./manifest.json",
-  "./icons/icon.svg"
+  "./icons/icon.svg",
+  "./icons/icon-180.png",
+  "./icons/icon-192.png",
+  "./icons/icon-512.png",
+  "./og.png"
 ];
 
 self.addEventListener("install", function (e) {
