@@ -66,6 +66,11 @@
       </div>
       <div class="tb-right">
         <span class="chip-off" id="sbOffline" hidden>Offline</span>
+        <button class="shbtn" id="shBtn" data-act="share" aria-label="Share">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 15V4"/><path d="M8 7.5 12 4l4 3.5"/><path d="M5 13v5.2A1.8 1.8 0 0 0 6.8 20h10.4a1.8 1.8 0 0 0 1.8-1.8V13"/>
+          </svg>
+        </button>
         <button class="fsbtn" id="fsBtn" data-act="fs" aria-label="Text size">Aa</button>
       </div>
     </header>
@@ -77,6 +82,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <p class="sr" id="announce" aria-live="polite" role="status"></p>
   <div class="sheet" id="sheet" hidden></div>
+  <div class="shsheet" id="shsheet" hidden></div>
 
   <script src="js/i18n.js"></script>
   <script src="js/config.js"></script>
