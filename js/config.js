@@ -11,5 +11,12 @@
    ------------------------------------------------------------------ */
 window.SLK_CONFIG = {
   feedbackEmail: "jatolazy@agent.qq.com",
-  repoUrl: "https://github.com/jatolazy/shanghai-landing-kit"
+  repoUrl: "https://github.com/jatolazy/shanghai-landing-kit",
+  /* WorkBuddy Cloud Service — public config, safe to ship in front-end code.
+     The server enforces an exact Origin match on publishableKey. */
+  cloud: {
+    endpoint: "https://shanghai-landing-kit.app.workbuddy.host",
+    oauthRelayBaseUrl: "https://www.workbuddy.cn/v2/as/genie-baas/oauth",
+    publishableKey: "wbpk_88zR7ALsVgeMpv95RHIXBM_oIpQn7wTEoO4lLhpHtmCzY8HLFKyqqWP"
+  }
 };
