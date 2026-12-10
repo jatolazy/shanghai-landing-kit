@@ -35,6 +35,10 @@ th, td { text-align: left; padding: .5rem .5rem; border-bottom: 1px solid rgba(1
 thead th { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; opacity: .7; }
 .trust { font-size: .85rem; opacity: .75; margin-top: 2rem; }
 .srcs a, .langs a { color: #1D4ED8; }
+.share { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 2rem 0 0; }
+.share button { font: inherit; font-weight: 600; padding: .6rem 1rem; border-radius: 999px; border: 1px solid #1D4ED8; background: transparent; color: #1D4ED8; cursor: pointer; }
+.share #shc { background: #1D4ED8; color: #fff; }
+.share span { font-size: .88rem; opacity: .8; }
 @media (prefers-color-scheme: dark) { body { background: #0E1117; color: #F2F5F9; } .cta { background: #7AA2FF; color: #0E1117; } .srcs a, .langs a { color: #7AA2FF; } }
   </style>
 </head>
@@ -64,10 +68,27 @@ thead th { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; o
   <p>T1は到着11番ゲート、T2は25番ゲート。いずれも24時間・係員常駐。ロビー内で車を勧める人は無視。</p>
   <h3>中国の電話番号がなくてもAlipayは使えますか？</h3>
   <p>使えます。外国の電話番号とパスポート認証で登録可能。WeChat Payは新規アカウントに既存ユーザーのスキャンが必要なことが多いです。</p>
+  <div class="share"><button id="shc" type="button">リンクをコピー</button><button id="shn" type="button">共有…</button><span id="shm" role="status" aria-live="polite"></span></div>
   <h2>出典</h2>
   <ul class="srcs"><li><a href="https://www.shmetro.com/" rel="noopener">上海地鉄 — 運賃と首末班</a></li><li><a href="https://www.shairport.com/pudong/cxf/index.html" rel="noopener">上海機場 — リニアの時刻と運賃</a></li><li><a href="https://global.alipay.com/" rel="noopener">Alipay 海外利用ガイド</a></li><li><a href="https://pay.weixin.qq.com/" rel="noopener">WeChat Pay — 海外カード</a></li></ul>
   <p class="trust">非公式ガイドです。上海地下鉄・Alipay・WeChatの運営ではありません。運賃と時刻は2026年12月10日に確認。掲示・券売機・アプリと違う場合はそちらが正しいです。</p>
   <nav class="langs">他の言語: <a href="../en/" hreflang="en">EN</a> · <a href="../ja/" hreflang="ja">JA</a> · <a href="../ko/" hreflang="ko">KO</a></nav>
 </main>
+<script>
+(function(){
+  var u = location.href.split('#')[0];
+  var c = document.getElementById('shc'), n = document.getElementById('shn'), m = document.getElementById('shm');
+  if (!navigator.share) n.hidden = true;
+  c.addEventListener('click', function(){
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(u).then(function(){ m.textContent = "コピーしました"; },
+        function(){ m.textContent = "アドレスバーからコピーしてください"; });
+    } else { m.textContent = "アドレスバーからコピーしてください"; }
+  });
+  n.addEventListener('click', function(){
+    navigator.share({ title: document.title, text: "上海に着きますか？ネット接続・支払い・市内への移動—最初の30分を画像で。オフラインでも使えます。", url: u }).catch(function(){});
+  });
+})();
+</script>
 </body>
 </html>
