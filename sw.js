@@ -1,4 +1,4 @@
-var CACHE = "slk-v28";
+var CACHE = "slk-v29";
 var ASSETS = [
   "./",
   "./index.html",
@@ -6,6 +6,7 @@ var ASSETS = [
   "./js/i18n.js",
   "./js/config.js",
   "./js/app.js",
+  "./vendor/workbuddy-cloud-sdk.js",
   "./manifest.json",
   "./icons/icon.svg"
 ];
@@ -38,7 +39,7 @@ self.addEventListener("fetch", function (e) {
   if (e.request.method !== "GET") return;
   var url = e.request.url;
   var isDoc = e.request.mode === "navigate";
-  var isLiveConfig = url.indexOf("config.js") > -1 || url.indexOf("i18n.js") > -1 || url.indexOf("app.js") > -1 || url.indexOf("style.css") > -1;
+  var isLiveConfig = url.indexOf("config.js") > -1 || url.indexOf("i18n.js") > -1 || url.indexOf("app.js") > -1 || url.indexOf("style.css") > -1 || url.indexOf("workbuddy-cloud-sdk.js") > -1;
   if (isLiveConfig || isDoc) {
     e.respondWith(networkFirst(e));
     return;
