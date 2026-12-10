@@ -742,7 +742,7 @@ var FB_CATS = ["bug", "fact", "idea", "other"];
     h += "</div></div>" +
       '<div class="fld"><label for="fbMsg">' + esc(t("fb.msgT")) + "</label>" +
       '<textarea id="fbMsg" data-fbfield="msg" maxlength="' + FB_LIMITS.msg + '" placeholder="' + esc(t("fb.msgPh")) + '">' + esc(f.msg) + "</textarea>" +
-      '<span class="fbcount">' + (f.msg ? String(f.msg).length : 0) + " / " + FB_LIMITS.msg + "</span></div>" +
+      '<span class="fbcount" id="fbCount">' + (f.msg ? String(f.msg).length : 0) + " / " + FB_LIMITS.msg + "</span></div>" +
       '<div class="fld"><label for="fbMail">' + esc(t("fb.contactT")) +
       ' <span class="hint">' + esc(t("fb.contactPh")) + "</span></label>" +
       '<input type="email" id="fbMail" data-fbfield="contact" maxlength="' + FB_LIMITS.contact + '" autocomplete="email" inputmode="email" value="' + esc(f.contact) + '"></div>' +
@@ -1130,8 +1130,15 @@ var FB_CATS = ["bug", "fact", "idea", "other"];
   document.addEventListener("input", function (e) {
     var el = e.target;
     var field = el && el.getAttribute ? el.getAttribute("data-fbfield") : null;
-    if (field === "msg") state.fb.msg = el.value;
-    else if (field === "contact") state.fb.contact = el.value;
+    if (field === "msg") {
+      state.fb.msg = el.value;
+      /* Update the counter in place. Re-rendering the form here would steal
+         focus from the textarea, so only the number is touched. */
+      var counter = document.getElementById("fbCount");
+      if (counter) counter.textContent = el.value.length + " / " + FB_LIMITS.msg;
+      return;
+    }
+    if (field === "contact") state.fb.contact = el.value;
     else if (el && el.getAttribute && el.getAttribute("data-field") === "addr") state.addr = el.value;
   });
 
