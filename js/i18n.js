@@ -358,5 +358,14 @@ window.I18N = {
   "share.note":    { en: "No account, no app. Works offline after the first visit.", ja: "アカウントもアプリも不要。一度開けばオフラインでも使えます。", ko: "계정도 앱도 필요 없습니다. 한 번 열면 오프라인에서도 됩니다." },
   "share.title":   { en: "Shanghai Landing Kit", ja: "上海 到着キット", ko: "상하이 도착 키트" },
   "share.text":    { en: "Landing in Shanghai? Get online, pay, and ride into the city \u2014 the first 30 minutes, as pictures. Works offline.", ja: "上海に着きますか？ネット接続・支払い・市内への移動\u2014最初の30分を画像で。オフラインでも使えます。", ko: "상하이에 오시나요? 인터넷 연결, 결제, 시내 이동 \u2014 첫 30분을 그림으로. 오프라인에서도 됩니다." },
-  "share.cardT":   { en: "Share this guide", ja: "このガイドを共有", ko: "이 안내를 공유" }
+  "share.cardT":   { en: "Share this guide", ja: "このガイドを共有", ko: "이 안내를 공유" },
+
+  /* ---------- v1.3.3 · 实拍照片 ---------- */
+  "ph.tvm":     { en: "A real ticket machine, photographed June 2026", ja: "実際の券売機（2026年6月撮影）", ko: "실제 발매기 (2026년 6월 촬영)" },
+  "ph.gate":    { en: "Gates that take Visa, Mastercard, JCB and Amex (July 2026)", ja: "Visa・Mastercard・JCB・Amexが使える改札（2026年7月）", ko: "Visa·Mastercard·JCB·Amex가 되는 개찰구 (2026년 7월)" },
+  "ph.ticket":  { en: "The paper QR single ticket you get from the machine (August 2026)", ja: "券売機から出る紙のQR単程券（2026年8月）", ko: "발매기에서 나오는 종이 QR 편도권 (2026년 8월)" },
+  "ph.exit":    { en: "Exit signs: number, street name, arrow (May 2026)", ja: "出口の案内：番号・通り名・矢印（2026年5月）", ko: "출구 안내: 번호·도로명·화살표 (2026년 5월)" },
+  "ph.machineT":{ en: "What the machine looks like", ja: "券売機はこう見えます", ko: "발매기는 이렇게 생겼습니다" },
+  "ph.creditT": { en: "Photos", ja: "写真", ko: "사진" },
+  "ph.creditS": { en: "Cropped and resized from Wikimedia Commons. The modified versions are shared under the same licence.", ja: "Wikimedia Commonsの画像をトリミング・縮小して使用。加工後の画像も同じライセンスで共有します。", ko: "Wikimedia Commons 사진을 잘라서 줄여 사용했습니다. 수정된 이미지는 같은 라이선스로 공유됩니다." }
 };
