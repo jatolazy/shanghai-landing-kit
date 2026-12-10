@@ -447,11 +447,11 @@
   }
 
   var PHRASES = [
-    ["\u5237\u4e0d\u5f00\u8fd9\u5f20\u5361", "This card will not open the gate"],
-    ["\u6211\u8981\u5145\u503c 50 \u5143", "I want to top up 50 yuan"],
-    ["\u6211\u5750\u8fc7\u7ad9\u4e86", "I missed my stop"],
-    ["\u6211\u8981\u4e70\u4e00\u5f20\u53bb\u4eba\u6c11\u5e7f\u573a\u7684\u5355\u7a0b\u7968", "One single ticket to People's Square, please"],
-    ["\u8fd9\u53f0\u673a\u5668\u4e0d\u6536\u6211\u7684\u5361", "This machine will not take my card"]
+    "\u5237\u4e0d\u5f00\u8fd9\u5f20\u5361",
+    "\u6211\u8981\u5145\u503c 50 \u5143",
+    "\u6211\u5750\u8fc7\u7ad9\u4e86",
+    "\u6211\u8981\u4e70\u4e00\u5f20\u53bb\u4eba\u6c11\u5e7f\u573a\u7684\u5355\u7a0b\u7968",
+    "\u8fd9\u53f0\u673a\u5668\u4e0d\u6536\u6211\u7684\u5361"
   ];
 
   var FB_CATS = ["bug", "fact", "idea", "other"];
@@ -561,8 +561,8 @@
 
   function renderHelp() {
     var h = "<h1>" + esc(t("help.title")) + '</h1><p class="sub">' + esc(t("help.sub")) + "</p>";
-    PHRASES.forEach(function (p, i) {
-      h += '<div class="staff' + (i === 0 ? " big" : "") + '"><p class="cn">' + esc(p[0]) + '</p><p class="en">' + esc(p[1]) + "</p></div>";
+    PHRASES.forEach(function (cn, i) {
+      h += '<div class="staff' + (i === 0 ? " big" : "") + '"><p class="cn">' + esc(cn) + '</p><p class="en">' + esc(t("help.p" + (i + 1))) + "</p></div>";
     });
     h += '<h2 style="margin-top:1.3rem">' + esc(t("help.revT")) + '</h2><p class="sub">' + esc(t("help.revS")) + "</p>";
     h += '<div class="rev" style="margin-top:.6rem">';
