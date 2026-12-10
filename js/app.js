@@ -821,6 +821,9 @@
     h += "</div>";
     h += '<div style="margin-top:1.1rem"><div class="hot"><span class="k">' + esc(t("help.hotK")) + '</span><span class="v">' + esc(t("help.hotV")) + '</span></div>' +
       '<div class="hot"><span class="k">' + esc(t("help.cenK")) + '</span><span class="v">' + esc(t("help.cenV")) + "</span></div></div>";
+    h += '<div class="card flat" style="margin-top:1.1rem"><p class="card-t">' + esc(t("share.cardT")) + "</p>" +
+      '<p class="card-s">' + esc(t("share.s")) + "</p>" +
+      '<button class="btn block" style="margin-top:.7rem" data-act="share">' + esc(t("share.btn")) + "</button></div>";
     h += '<div style="margin-top:1.5rem">' + renderFeedbackForm() + "</div>";
     return h + facts();
   }
@@ -842,6 +845,68 @@
     if (!el) return;
     el.textContent = "";
     setTimeout(function () { el.textContent = msg; }, 60);
+  }
+
+  /* ---------- share ---------- */
+
+  /* Share the URL you are actually on: the two entry points (the share-code
+     host and the public Pages copy) are not interchangeable, and a friend on
+     a Chinese network cannot open github.io. */
+  function shareUrl() {
+    try {
+      var u = new URL(location.href);
+      u.hash = "";
+      if (state.lang === "en") u.searchParams.delete("lang");
+      else u.searchParams.set("lang", state.lang);
+      return u.toString();
+    } catch (e) { return location.href; }
+  }
+  function qrSrc() {
+    return location.host.indexOf("github.io") > -1 ? "icons/qr-public.svg" : "icons/qr-live.svg";
+  }
+  function legacyCopy() {
+    var inp = document.querySelector(".sh-url");
+    if (!inp) { toast(t("share.copyfail")); return; }
+    inp.focus();
+    inp.select();
+    try { document.execCommand("copy"); toast(t("share.copied")); }
+    catch (e) { toast(t("share.copyfail")); }
+  }
+  function copyShare() {
+    var url = shareUrl();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(function () { toast(t("share.copied")); }, legacyCopy);
+    } else legacyCopy();
+  }
+  function nativeShare() {
+    if (!navigator.share) { copyShare(); return; }
+    navigator.share({ title: t("share.title"), text: t("share.text"), url: shareUrl() })
+      .catch(function () { /* cancelled — nothing to report */ });
+  }
+  function openShare() {
+    var el = document.getElementById("shsheet");
+    if (!el) return;
+    var url = shareUrl();
+    var hasNative = typeof navigator.share === "function";
+    el.innerHTML = '<div class="sh-panel" role="dialog" aria-modal="true" aria-label="' + esc(t("share.t")) + '">' +
+      '<button class="sheet-x" data-act="shareclose" aria-label="' + esc(t("sheet.close")) + '">&#10005;</button>' +
+      '<p class="sh-t">' + esc(t("share.t")) + "</p>" +
+      '<p class="sh-s">' + esc(t("share.s")) + "</p>" +
+      (hasNative ? '<button class="btn primary block" data-act="sharenative">' + esc(t("share.native")) + "</button>" : "") +
+      '<button class="btn block' + (hasNative ? "" : " primary") + '" data-act="sharecopy">' + esc(t("share.copy")) + "</button>" +
+      '<div class="sh-qr"><img src="' + qrSrc() + '" alt="" width="168" height="168" loading="lazy">' +
+      '<p class="cap">' + esc(t("share.qr")) + "</p></div>" +
+      '<input class="sh-url" type="text" readonly value="' + esc(url) + '" aria-label="' + esc(t("share.copy")) + '">' +
+      '<p class="hint">' + esc(t("share.note")) + "</p></div>";
+    el.hidden = false;
+    var x = el.querySelector(".sheet-x");
+    if (x) x.focus();
+  }
+  function closeShare() {
+    var el = document.getElementById("shsheet");
+    if (!el) return;
+    el.hidden = true;
+    el.innerHTML = "";
   }
 
   /* Full-screen card: the whole point of a Chinese phrase is handing the
@@ -898,6 +963,8 @@
     document.title = t("brand.title");
     var tn = document.getElementById("tbName");
     if (tn) tn.textContent = t("ui.appName");
+    var sb = document.getElementById("shBtn");
+    if (sb) sb.setAttribute("aria-label", t("share.btn"));
     var off = document.getElementById("sbOffline");
     if (off) off.textContent = t("ui.offline");
     var nb = document.getElementById("tabbar");
@@ -959,6 +1026,10 @@
       state.mode = "";
       render();
     }
+    else if (act === "share") { openShare(); }
+    else if (act === "shareclose") { closeShare(); }
+    else if (act === "sharecopy") { copyShare(); }
+    else if (act === "sharenative") { nativeShare(); }
     else if (act === "sheet") { openSheet(v); }
     else if (act === "sheetclose") { closeSheet(); }
     else if (act === "trap") { state.openTrap[v] = !state.openTrap[v]; render(); }
@@ -988,7 +1059,7 @@
   });
 
   document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape") { closeSheet(); return; }
+    if (e.key === "Escape") { closeSheet(); closeShare(); return; }
     if (e.key === "Enter" && e.target && e.target.id === "addrIn") {
       e.preventDefault();
       state.addr = e.target.value.trim();
