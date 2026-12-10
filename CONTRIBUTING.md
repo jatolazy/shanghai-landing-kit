@@ -33,7 +33,7 @@ Copy an existing block in `js/i18n.js`, translate all three fields, and add the 
 
 ## Feedback form / email
 
-`js/config.js` controls the recipient via `feedbackEmail`. Do **not** commit a real personal email if you are contributing a fork — leave the placeholder. Fork owners can set their own address (see README).
+`js/config.js` routes the email fallback through `feedbackToken` — FormSubmit's invisible-email random string. Do **not** commit a real address; get a token instead (see README).
 
 ## Pull requests
 
@@ -69,7 +69,7 @@ Keep them small and focused. Describe what a traveller gains. Include before/aft
 
 ### 反馈表单 / 邮件
 
-`js/config.js` 通过 `feedbackEmail` 控制收件地址。提交 fork 时**不要**提交真实个人邮箱——保留占位符。fork 所有者可以设自己的地址（见 README）。
+`js/config.js` 通过 `feedbackToken` 走 FormSubmit 的隐形邮箱随机串。**不要**把真实邮箱地址提交进仓库，去换一个 token（见 README）。
 
 ### Pull Request
 
@@ -105,7 +105,7 @@ Keep them small and focused. Describe what a traveller gains. Include before/aft
 
 ### フィードバックフォーム / メール
 
-`js/config.js` の `feedbackEmail` が宛先を決めます。forkして貢献する場合は**実際の個人メールをコミットしないでください**。プレースホルダーのままにします。forkの所有者は自分のアドレスを設定できます（README参照）。
+`js/config.js` は `feedbackToken`（FormSubmitのインビジブルメール用ランダム文字列）で宛先を決めます。**実際のメールアドレスはコミットしないでください**。tokenを取得してください（README参照）。
 
 ### プルリクエスト
 
@@ -141,7 +141,7 @@ Keep them small and focused. Describe what a traveller gains. Include before/aft
 
 ### 피드백 양식 / 이메일
 
-`js/config.js`의 `feedbackEmail`이 수신 주소를 정합니다. 포크해서 기여할 때는 **실제 개인 이메일을 커밋하지 마세요**. 플레이스홀더를 그대로 두세요. 포크 소유자는 자기 주소를 설정할 수 있습니다(README 참고).
+`js/config.js`는 `feedbackToken`(FormSubmit 인비저블 이메일용 무작위 문자열)으로 수신 대상을 정합니다. **실제 이메일 주소를 커밋하지 마세요**. token을 발급받으세요(README 참고).
 
 ### 풀 리퀘스트
 
