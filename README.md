@@ -69,10 +69,10 @@ The Help screen has an in-app form. Submissions are **persisted to a WorkBuddy C
 All settings live in `js/config.js`:
 
 - `cloud` — the public config (`endpoint`, `oauthRelayBaseUrl`, `publishableKey`) of the WorkBuddy Cloud Service environment. Visitors can submit feedback without signing in; RLS allows anonymous `INSERT` only, so no one can read or delete other people's messages.
-- `feedbackEmail` — address for the email fallback. If you remove the `cloud` block, the form falls back entirely to FormSubmit.
+- `feedbackToken` — the **invisible-email** random string FormSubmit issues so your mailbox never appears in the source. Submit any test form once, open the confirmation mail, and it gives you the string. Leave it empty to disable the email fallback (cloud writes still work).
 - `repoUrl` — (optional) shows a "report on GitHub" link under the form.
 
-**If you fork this repo**: the shipped `cloud` config belongs to the original app and its Origin is locked to the original domain — cloud writes will be rejected on your domain. Remove the `cloud` block to use the FormSubmit-only path, then set `feedbackEmail` to your own address. On the first FormSubmit delivery, click the confirmation link sent to that address once to activate it.
+**If you fork this repo**: the shipped `cloud` config belongs to the original app and its Origin is locked to the original domain — cloud writes will be rejected on your domain. Remove the `cloud` block to use the FormSubmit-only path, then POST one test form to `https://formsubmit.co/<your@email>`, click the confirmation link, and paste the random string from that mail into `feedbackToken`. Never commit the address itself.
 
 No personal data is tracked. The app stores only the message text, an optional reply email, chosen category/language, and the current tab.
 
