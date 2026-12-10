@@ -1,4 +1,4 @@
-var CACHE = "slk-v26";
+var CACHE = "slk-v27";
 var ASSETS = [
   "./",
   "./index.html",
@@ -20,13 +20,34 @@ self.addEventListener("activate", function (e) {
   }).then(function () { return self.clients.claim(); }));
 });
 
+function networkFirst(e) {
+  return fetch(e.request).then(function (res) {
+    if (res && res.status === 200) {
+      var copy = res.clone();
+      caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
+    }
+    return res;
+  }).catch(function () {
+    return caches.match(e.request).then(function (cached) {
+      return cached || (e.request.mode === "navigate" ? caches.match("./index.html") : undefined);
+    });
+  });
+}
+
 self.addEventListener("fetch", function (e) {
   if (e.request.method !== "GET") return;
+  var url = e.request.url;
+  var isDoc = e.request.mode === "navigate";
+  var isLiveConfig = url.indexOf("config.js") > -1 || url.indexOf("i18n.js") > -1 || url.indexOf("app.js") > -1 || url.indexOf("style.css") > -1;
+  if (isLiveConfig || isDoc) {
+    e.respondWith(networkFirst(e));
+    return;
+  }
   e.respondWith(
     caches.match(e.request).then(function (cached) {
       if (cached) return cached;
       return fetch(e.request).then(function (res) {
-        if (res && res.status === 200 && e.request.url.indexOf("http") === 0) {
+        if (res && res.status === 200 && url.indexOf("http") === 0) {
           var copy = res.clone();
           caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
         }
