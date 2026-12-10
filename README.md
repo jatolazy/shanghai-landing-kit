@@ -6,6 +6,12 @@ Built as a static PWA (no build step, no backend, no framework). After one visit
 
 > **Not official.** Not run by Shanghai Metro, Alipay or WeChat. Facts were last checked **10 Dec 2026** — if a sign or machine disagrees, the machine is right.
 
+## Live
+
+<https://shanghai-landing-kit.app.workbuddy.host/?sharecode=OYZOTSFAPQ>
+
+The `sharecode` is part of the URL — the host returns 403 without it, so always copy the full link. Language deep links: `&lang=en`, `&lang=ja`, `&lang=ko` (these are what the printed QR codes point at).
+
 ---
 
 ## Why it exists
