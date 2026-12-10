@@ -448,3 +448,33 @@ button.staff { display: block; width: 100%; text-align: left; border: 0; font-fa
   .sheet { background: var(--bg-surface); }
   .fig, .cal { background: var(--bg-sunk); }
 }
+
+/* ---------- share ---------- */
+.shbtn {
+  min-height: 2.2rem; min-width: 2.2rem; padding: 0; border-radius: 999px;
+  border: 1px solid var(--border-strong); background: transparent; color: var(--text-primary);
+  display: grid; place-items: center; cursor: pointer;
+}
+.shbtn svg { width: 1.05rem; height: 1.05rem; }
+.shbtn:active { background: var(--bg-sunk); }
+
+.shsheet {
+  position: fixed; inset: 0; z-index: 70; background: rgba(18, 22, 31, .45);
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.shsheet[hidden] { display: none; }
+.sh-panel {
+  position: relative; width: 100%; max-width: 30rem; background: var(--bg-surface);
+  border-radius: var(--r-lg) var(--r-lg) 0 0; padding: 1.3rem 1.05rem calc(1.4rem + env(safe-area-inset-bottom));
+  display: grid; gap: .6rem; max-height: 88vh; overflow-y: auto;
+}
+.sh-t { font-size: 1.15rem; font-weight: 600; margin: 0; padding-right: 2.6rem; }
+.sh-s { font-size: .9rem; color: var(--text-secondary); margin: 0 0 .2rem; line-height: 1.5; }
+.sh-qr { display: grid; justify-items: center; gap: .3rem; padding: .8rem 0 .2rem; }
+.sh-qr img { display: block; width: 168px; height: 168px; border-radius: 12px; background: #fff; padding: 8px; border: 1px solid var(--border-subtle); }
+.sh-url {
+  width: 100%; min-height: 2.6rem; padding: 0 .7rem; border: 1px solid var(--border-subtle);
+  border-radius: var(--r-sm); background: var(--bg-sunk); color: var(--text-secondary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .78rem;
+}
+.sh-panel .sheet-x { top: .9rem; right: .9rem; }
