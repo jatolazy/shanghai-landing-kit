@@ -199,7 +199,13 @@ window.I18N = {
   "fb.offline":  { en: "You are offline. Feedback needs a connection.", ja: "オフラインです。送信には接続が必要です。", ko: "오프라인입니다. 전송하려면 연결이 필요합니다." },
   "fb.notReady": { en: "Feedback is not set up yet on this copy.", ja: "この版ではフィードバックがまだ設定されていません。", ko: "이 사본에서는 피드백이 아직 설정되지 않았습니다." },
   "fb.github":   { en: "Or open an issue on GitHub", ja: "またはGitHubでissueを立てる", ko: "또는 GitHub에서 이슈 열기" },
-  "fb.privacy":  { en: "Only your message and optional email are sent. No tracking.", ja: "送られるのはメッセージと任意のメールのみ。追跡はしません。", ko: "메시지와 선택 이메일만 전송됩니다. 추적하지 않습니다." },
+  /* "No tracking" was too absolute: the host and FormSubmit both log IP/UA in
+     their server logs even though we drop no cookie or pixel. Saying what is
+     actually true is both honest and the safer read under GDPR/APPI/PIPA. */
+  "fb.privacy":  { en: "We send only your message and optional email. No analytics, no ads, no tracking cookies.", ja: "送信するのはメッセージと任意のメールのみ。解析・広告・追跡Cookieはありません。", ko: "보내는 것은 메시지와 선택 이메일뿐입니다. 분석·광고·추적 쿠키는 없습니다." },
+  "fb.privacy2": { en: "Your message is stored in a database and, as a backup, forwarded by FormSubmit.co. Those providers keep normal server logs (IP, browser) for a short time.", ja: "メッセージはデータベースに保存され、予備としてFormSubmit.co経由で転送されます。各サービスは通常のサーバーログ（IP・ブラウザ）を短期間保持します。", ko: "메시지는 데이터베이스에 저장되고 예비로 FormSubmit.co를 통해 전달됩니다. 해당 서비스는 일반 서버 로그(IP·브라우저)를 짧게 보관합니다." },
+  "fb.privacy3": { en: "Want it deleted? Send the same email again and ask.", ja: "削除を希望する場合は、同じメールから削除希望とご連絡ください。", ko: "삭제를 원하시면 같은 이메일로 요청해 주세요." },
+  "fb.tooLong":  { en: "That is the limit for one message. Please shorten it.", ja: "1通の上限に達しました。短くしてください。", ko: "한 건의 한도입니다. 짧게 줄여 주세요." },
 
   /* ---------- v1.3 · home checklist ---------- */
   "home.of3":     { en: "of 3 done", ja: "/3 完了", ko: "/3 완료" },
