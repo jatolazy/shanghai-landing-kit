@@ -39,21 +39,73 @@
     { id: "pvg", name: "Pudong T1/T2" },
     { id: "sha", name: "Hongqiao T1/T2" }
   ];
-  var DESTS = [
-    { id: "psq", en: "People's Square", pvg: 38, sha: 14 },
-    { id: "njr", en: "East Nanjing Rd", pvg: 39, sha: 16 },
-    { id: "ljz", en: "Lujiazui", pvg: 33, sha: 20 },
-    { id: "dsn", en: "Disney Resort", pvg: 30, sha: 32 },
-    { id: "hqr", en: "Hongqiao Railway", pvg: 58, sha: 2 },
-    { id: "wsq", en: "Wusongkou Cruise", pvg: 48, sha: 28 }
+
+  /* Destinations. Proper nouns, so they live here rather than in i18n: the
+     Chinese is what a driver reads and what the ticket machine shows, the
+     Latin name is the fallback for everyone else. `km` drives the fare table,
+     `walk` is extra walking after the station. */
+  var PLACES = [
+    { id: "psq", zh: "\u4eba\u6c11\u5e7f\u573a", en: "People's Square", st: "\u4eba\u6c11\u5e7f\u573a", lines: "1 \u00b7 2 \u00b7 8", km: { pvg: 38, sha: 14 }, walk: 0 },
+    { id: "njr", zh: "\u5357\u4eac\u4e1c\u8def", en: "East Nanjing Road", st: "\u5357\u4eac\u4e1c\u8def", lines: "2 \u00b7 10", km: { pvg: 39, sha: 16 }, walk: 0 },
+    { id: "bund", zh: "\u5916\u6ee9", en: "The Bund", st: "\u5357\u4eac\u4e1c\u8def", lines: "2 \u00b7 10", km: { pvg: 39, sha: 16 }, walk: 8 },
+    { id: "ljz", zh: "\u9646\u5bb6\u5634", en: "Lujiazui", st: "\u9646\u5bb6\u5634", lines: "2", km: { pvg: 33, sha: 20 }, walk: 0 },
+    { id: "yuyuan", zh: "\u8c6b\u56ed", en: "Yu Garden", st: "\u8c6b\u56ed", lines: "10 \u00b7 14", km: { pvg: 37, sha: 17 }, walk: 4 },
+    { id: "xtd", zh: "\u65b0\u5929\u5730", en: "Xintiandi", st: "\u65b0\u5929\u5730", lines: "10 \u00b7 13", km: { pvg: 40, sha: 15 }, walk: 0 },
+    { id: "jat", zh: "\u9759\u5b89\u5bfa", en: "Jing'an Temple", st: "\u9759\u5b89\u5bfa", lines: "2 \u00b7 7 \u00b7 14", km: { pvg: 45, sha: 10 }, walk: 0 },
+    { id: "xjh", zh: "\u5f90\u5bb6\u6c47", en: "Xujiahui", st: "\u5f90\u5bb6\u6c47", lines: "1 \u00b7 9 \u00b7 11", km: { pvg: 48, sha: 10 }, walk: 0 },
+    { id: "dsn", zh: "\u8fea\u58eb\u5c3c", en: "Disney Resort", st: "\u8fea\u58eb\u5c3c", lines: "11", km: { pvg: 30, sha: 32 }, walk: 0 },
+    { id: "hqr", zh: "\u8679\u6865\u706b\u8f66\u7ad9", en: "Hongqiao Railway Station", st: "\u8679\u6865\u706b\u8f66\u7ad9", lines: "2 \u00b7 10 \u00b7 17", km: { pvg: 58, sha: 2 }, walk: 0 },
+    { id: "shr", zh: "\u4e0a\u6d77\u706b\u8f66\u7ad9", en: "Shanghai Railway Station", st: "\u4e0a\u6d77\u706b\u8f66\u7ad9", lines: "1 \u00b7 3 \u00b7 4", km: { pvg: 50, sha: 14 }, walk: 0 },
+    { id: "zjh", zh: "\u5f20\u6c5f\u9ad8\u79d1", en: "Zhangjiang", st: "\u5f20\u6c5f\u9ad8\u79d1", lines: "2", km: { pvg: 25, sha: 30 }, walk: 0 }
   ];
+
+  /* Service windows in minutes after midnight (Shanghai time).
+     Source: Shanghai Metro station pages, Shanghai Airport maglev page,
+     Airport Link Line launch notice — see the Sources block on the Ride tab.
+     These move. The banner exists so the app never offers a train that
+     stopped running an hour ago. */
+  var SVC = {
+    pvg: { metro: [360, 1350], maglev: [422, 1302], link: [360, 1320], night: [1380, 1770] },
+    sha: { metro: [330, 1351], link: [345, 1320] }
+  };
+
+  function shMinutes() {
+    try {
+      var parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Shanghai", hour: "2-digit", minute: "2-digit", hour12: false
+      }).formatToParts(new Date());
+      var h = 0, m = 0;
+      parts.forEach(function (p) {
+        if (p.type === "hour") h = parseInt(p.value, 10) % 24;
+        if (p.type === "minute") m = parseInt(p.value, 10);
+      });
+      return h * 60 + m;
+    } catch (e) {
+      var d = new Date();
+      return d.getHours() * 60 + d.getMinutes();
+    }
+  }
+  function hhmm(mins) {
+    var m = ((mins % 1440) + 1440) % 1440;
+    var h = Math.floor(m / 60), r = m % 60;
+    return (h < 10 ? "0" : "") + h + ":" + (r < 10 ? "0" : "") + r;
+  }
+  /* open | closing (under 45 min left) | shut. Handles windows past midnight. */
+  function svcState(w, now) {
+    if (!w) return "shut";
+    var a = w[0], b = w[1], t = now;
+    var inside = b > a ? (t >= a && t <= b) : (t >= a || t <= b);
+    if (!inside) return "shut";
+    var left = b > a ? b - t : (b + 1440 - t);
+    return left <= 45 ? "closing" : "open";
+  }
 
   var SIM = [
     { q: "sim.s1", h: "sim.s1h", o: [["English", "", 1], ["\u65e5\u672c\u8a9e", "", 1], ["\u4e2d\u6587", "", 1]] },
-    { q: "sim.s2", h: "sim.s2h", o: [["Metro Line 2", "the blue line, direct", 1], ["Maglev", "Longyang Road only", 0], ["Airport Link", "to Hongqiao, other way", 0]] },
-    { q: "sim.s3", h: "sim.s3h", o: [["People's Square", "\u4eba\u6c11\u5e7f\u573a", 1], ["East Nanjing Road", "one stop short", 0], ["Lujiazui", "across the river", 0], ["Hongqiao Railway", "other direction", 0]] },
-    { q: "sim.s4", h: "sim.s4h", o: [["1 ticket", "", 1], ["2 tickets", "buy them together", 1]] },
-    { q: "sim.s5", h: "sim.s5h", o: [["Cash", "notes, change given", 1], ["Scan QR code", "Alipay or WeChat", 1], ["Tap my bank card", "the card is for the gate, not this machine", 0]] }
+    { q: "sim.s2", h: "sim.s2h", o: [["Metro Line 2", "sim.h1", 1], ["Maglev", "sim.h2", 0], ["Airport Link", "sim.h3", 0]] },
+    { q: "sim.s3", h: "sim.s3h", o: [["People's Square", "\u4eba\u6c11\u5e7f\u573a", 1], ["East Nanjing Road", "sim.h4", 0], ["Lujiazui", "sim.h5", 0], ["Hongqiao Railway", "sim.h6", 0]] },
+    { q: "sim.s4", h: "sim.s4h", o: [["1 ticket", "", 1], ["2 tickets", "sim.h7", 1]] },
+    { q: "sim.s5", h: "sim.s5h", o: [["Cash", "sim.h8", 1], ["Scan QR code", "sim.h9", 1], ["Tap my bank card", "sim.h10", 0]] }
   ];
   var SIMFB = { 1: "sim.fb1", 2: "sim.fb2", 4: "sim.fb4" };
 
@@ -66,12 +118,34 @@
     done: {},
     airport: "pvg",
     dest: "psq",
+    addr: "",
+    mode: "",
+    installX: false,
     openTrap: {},
     online: false,
     sim: { i: 0, fb: "", done: false },
     gate: false,
     fb: { cat: "bug", msg: "", contact: "", busy: false }
   };
+
+  function place() {
+    if (state.addr) return null;
+    return PLACES.filter(function (p) { return p.id === state.dest; })[0] || PLACES[0];
+  }
+  /* PRD listed "add to home screen" as P0: a traveller who installs it once
+     has it in the arrivals hall with no signal. */
+  function showInstall() {
+    if (state.installX) return false;
+    try {
+      if (localStorage.getItem("slk_installx")) return false;
+      var standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone;
+      if (standalone) return false;
+      return /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || "");
+    } catch (e) { return false; }
+  }
+  function saveDone() {
+    try { localStorage.setItem("slk_done", JSON.stringify(state.done)); } catch (e) {}
+  }
 
   function t(k) {
     var e = window.I18N[k];
@@ -151,10 +225,10 @@
       '<span class="pf-n">' + n + "</span></div>" +
       "<figcaption>" + esc(cap) + "</figcaption></figure>";
   }
-  function figure(p, panels) {
+  function figure(p, panels, cls) {
     return '<div class="figblock"><p class="figtitle">' + esc(t(p + "T")) +
       '</p><p class="figsub">' + esc(t(p + "S")) + "</p>" +
-      '<div class="figrow" tabindex="0">' + panels.join("") + "</div></div>";
+      '<div class="figrow' + (cls ? " " + cls : "") + '" tabindex="0">' + panels.join("") + "</div></div>";
   }
 
   function figAlipay() {
@@ -183,7 +257,7 @@
     return figure("fig.a", [
       panel(p1, 1, t("fig.a1")), panel(p2, 2, t("fig.a2")),
       panel(p3, 3, t("fig.a3")), panel(p4, 4, t("fig.a4"))
-    ]);
+    ], "grid2");
   }
 
   function figWechat() {
@@ -267,98 +341,268 @@
 
   function renderHome() {
     var steps = [
-      ["home.s1", "home.s1s", "online"],
-      ["home.s2", "home.s2s", "goto:pay"],
-      ["home.s3", "home.s3s", "goto:ride"]
+      { k: "home.s1", s: "home.s1s", how: true },
+      { k: "home.s2", s: "home.s2s", go: "pay" },
+      { k: "home.s3", s: "home.s3s", go: "ride" }
     ];
+    var n = 0;
+    steps.forEach(function (s, i) { if (state.done["s" + i]) n++; });
+
     var h = '<p class="kicker">' + esc(t("home.kicker")) + "</p>" +
       "<h1>" + esc(t("home.title")) + "</h1>" +
       '<p class="sub">' + esc(t("home.sub")) + "</p>" +
-      '<div style="margin:1.1rem 0 .5rem">';
+      '<p class="prog"><span class="prog-n">' + n + "</span> " + esc(t("home.of3")) + "</p>";
+
+    h += '<div class="checklist">';
     steps.forEach(function (s, i) {
-      var on = state.done["s" + i];
-      var act = s[2].indexOf("goto:") === 0 ? "goto" : s[2];
-      var val = s[2].indexOf("goto:") === 0 ? s[2].slice(5) : "s" + i;
-      h += '<button class="check' + (on ? " on" : "") + '" data-act="' + act + '" data-v="' + val + '">' +
+      var on = !!state.done["s" + i];
+      h += '<div class="checkrow' + (on ? " on" : "") + '">' +
+        '<button class="check" data-act="tick" data-v="s' + i + '" aria-pressed="' + on +
+        '" aria-label="' + esc(t("home.tick")) + '">' +
         '<span class="num">' + (on ? "&#10003;" : i + 1) + "</span>" +
-        '<span><span class="t">' + esc(t(s[0])) + '</span><span class="s">' + esc(t(s[1])) + "</span></span>" +
-        '<span class="go">&#8250;</span></button>';
-      if (i === 0 && state.online) {
-        h += '<div class="card flat" style="margin:.5rem 0 .25rem">' +
+        '<span><span class="t">' + esc(t(s.k)) + '</span><span class="s">' + esc(t(s.s)) + "</span></span>" +
+        "</button>";
+      if (s.go) {
+        h += '<button class="go" data-act="goto" data-v="' + s.go + '" aria-label="' + esc(t("home.open")) + '">&#8250;</button>';
+      } else {
+        h += '<button class="go" data-act="how" aria-expanded="' + (!!state.online) +
+          '" aria-label="' + esc(t("home.how")) + '">' + (state.online ? "\u2212" : "+") + "</button>";
+      }
+      h += "</div>";
+      if (s.how && state.online) {
+        h += '<div class="card flat" style="margin:.5rem 0 .6rem">' +
           '<ol class="steps" style="margin:0"><li>' + esc(t("on.a")) + "</li><li>" + esc(t("on.b")) +
           "</li><li>" + esc(t("on.c")) + "</li></ol></div>";
       }
     });
     h += "</div>";
+
+    if (n === 3) h += '<div class="band ok" style="margin-top:.9rem">' + esc(t("home.allDone")) + "</div>";
+
+    if (showInstall()) {
+      h += '<div class="card flat"><p class="card-t">' + esc(t("home.installT")) + "</p>" +
+        '<p class="card-s">' + esc(t("home.installB")) + "</p>" +
+        '<button class="btn sm" style="margin-top:.6rem" data-act="installx">' + esc(t("home.installX")) + "</button></div>";
+    }
     h += '<div class="card brand"><p class="card-t">' + esc(t("home.pt")) + "</p>" +
       '<p class="card-s">' + esc(t("home.ps")) + "</p>" +
       '<button class="btn primary block" style="margin-top:.7rem" data-act="goto" data-v="practice">' + esc(t("home.pb")) + "</button></div>";
     return h + facts();
   }
 
-  function rideOptions() {
-    var d = DESTS.filter(function (x) { return x.id === state.dest; })[0];
-    var km = state.airport === "pvg" ? d.pvg : d.sha;
-    var f = fare(km);
-    var list = [];
-    if (state.airport === "pvg") {
-      list.push({ k: "ride.line2", ic: "metro", time: 60 + Math.round(km * 0.16), price: "\u00a5" + f, meta: "ride.m2" });
-      list.push({ k: "ride.maglev", ic: "maglev", time: 40, price: "\u00a550", meta: "ride.mm" });
-      list.push({ k: "ride.link", ic: "link", time: 40, price: "\u00a526", meta: "ride.ml" });
-      list.push({ k: "ride.taxi", ic: "taxi", time: 55, price: "\u00a5150\u2013300", meta: "ride.mt" });
+  /* ---------- ride: destination card ---------- */
+
+  function chips() {
+    return '<div class="chips" role="group">' + PLACES.map(function (p) {
+      var on = !state.addr && state.dest === p.id;
+      return '<button class="chip' + (on ? " on" : "") + '" data-act="dest" data-v="' + p.id + '" aria-pressed="' + on + '">' +
+        '<span class="cz">' + esc(p.zh) + '</span><span class="ce">' + esc(t("pl." + p.id)) + "</span></button>";
+    }).join("") + "</div>";
+  }
+
+  function destBlock() {
+    var p = place();
+    var h = '<div class="dcard">';
+    if (p) {
+      h += '<p class="dzh">' + esc(p.zh) + "</p>" +
+        '<p class="den">' + esc(t("pl." + p.id)) + "</p>" +
+        '<p class="dmeta">' + esc(t("ride.station")) + " \u00b7 " + esc(p.st) +
+        " \u00b7 " + esc(t("ride.line")) + " " + esc(p.lines) +
+        (p.walk ? " \u00b7 " + esc(t("ride.walkTo")) + " " + p.walk + " " + esc(t("ride.min")) : "") + "</p>";
     } else {
-      list.push({ k: "ride.line2", ic: "metro", time: 20 + Math.round(km * 0.8), price: "\u00a5" + f, meta: "ride.m2" });
-      list.push({ k: "ride.taxi", ic: "taxi", time: 30, price: "\u00a580\u2013150", meta: "ride.mt" });
+      h += '<p class="dzh">' + esc(state.addr) + "</p>" +
+        '<p class="den">' + esc(t("help.p6")) + "</p>";
     }
-    var recKey = (state.airport === "pvg" && state.dest === "hqr") ? "ride.link" : "ride.line2";
-    list.forEach(function (o) { o.rec = o.k === recKey; });
-    list.sort(function (a, b) { return (b.rec ? 1 : 0) - (a.rec ? 1 : 0); });
+    h += '<button class="btn primary block" style="margin-top:.7rem" data-act="sheet" data-v="dest">' +
+      esc(t("ride.show")) + "</button></div>";
+    return h;
+  }
+
+  /* ---------- ride: options with real service hours ---------- */
+
+  function modeOf(o) {
+    return o.k === "ride.maglev" ? "maglev" : o.k === "ride.link" ? "link" : o.k === "ride.taxi" ? "taxi" : "metro";
+  }
+
+  function rideOptions(now) {
+    var p = place();
+    var apt = state.airport;
+    var km = p ? p.km[apt] : 0;
+    var f = p ? fare(km) : 0;
+    var S = SVC[apt];
+    var list = [];
+
+    list.push({
+      k: "ride.line2", ic: "metro",
+      time: 60 + Math.round(km * 0.16),
+      price: p ? "\u00a5" + f : "\u00a53\u20139",
+      meta: "ride.m2", bag: "bag.metro",
+      note: apt === "pvg" ? t("w.m4s") : "",
+      st: svcState(S.metro, now), last: S.metro[1]
+    });
+
+    if (apt === "pvg") {
+      list.push({
+        k: "ride.maglev", ic: "maglev", time: 40,
+        price: "\u00a550" + (p ? " + \u00a5" + f : ""),
+        meta: "ride.mm", bag: "bag.maglev", note: "",
+        st: svcState(S.maglev, now), last: S.maglev[1]
+      });
+      /* The Airport Link only reaches Hongqiao. Listing it for People's
+         Square was a lie the first version told. */
+      if (p && p.id === "hqr") {
+        list.push({
+          k: "ride.link", ic: "link", time: 40, price: "\u00a526", meta: "ride.ml", bag: "bag.link", note: "",
+          st: svcState(S.link, now), last: S.link[1]
+        });
+      }
+    }
+
+    list.push({
+      k: "ride.taxi", ic: "taxi",
+      time: apt === "pvg" ? 55 : 30,
+      price: apt === "pvg" ? "\u00a5150\u2013300" : "\u00a580\u2013150",
+      meta: "ride.mt", bag: "bag.taxi", note: "", st: "open", last: 0
+    });
+
+    var rec = "ride.line2";
+    if (apt === "pvg" && p && p.id === "hqr" && svcState(S.link, now) !== "shut") rec = "ride.link";
+    if (svcState(S.metro, now) === "shut") {
+      if (apt === "pvg" && svcState(S.maglev, now) !== "shut") rec = "ride.maglev";
+      else rec = "ride.taxi";
+    }
+    list.forEach(function (o) {
+      o.rec = o.k === rec;
+      o.mode = modeOf(o);
+    });
+    list.sort(function (a, b) {
+      if ((a.st === "shut") !== (b.st === "shut")) return a.st === "shut" ? 1 : -1;
+      return (b.rec ? 1 : 0) - (a.rec ? 1 : 0);
+    });
     return list;
   }
 
+  function svcRow(name, w, now) {
+    var st = svcState(w, now);
+    var label = st === "open" ? t("ride.open") : st === "closing" ? t("ride.closing") : t("ride.shut");
+    return '<div class="svcrow"><span class="svcn">' + esc(name) + "</span>" +
+      '<span class="svcs ' + st + '">' + esc(label) + "</span>" +
+      '<span class="svcl mono">' + esc(t("ride.lastT")) + " " + hhmm(w[1]) + "</span></div>";
+  }
+
+  function walkSteps(mode) {
+    var apt = state.airport;
+    if (mode === "maglev") return ["g1", "g2", "g3", "g4"];
+    if (mode === "link") return ["l1", "l2", "l3"];
+    if (apt === "sha") return ["s1", "s2", "s3"];
+    return ["m1", "m2", "m3", "m4", "m5"];
+  }
+
+  function taxiBlock() {
+    var h = "<h2 style=\"margin-top:1.3rem\">" + esc(t("ride.taxiT")) + "</h2>";
+    h += tip("taxi", "ride.taxi1T", "ride.taxi1B");
+    h += tip("chat", "ride.taxi2T", "ride.taxi2B");
+    h += tip("card", "ride.taxi3T", "ride.taxi3B");
+    h += tip("qr", "ride.taxi4T", "ride.taxi4B");
+    return h;
+  }
+
+  function sourcesBlock() {
+    var links = [
+      ["https://www.shmetro.com/", "src.metro"],
+      ["https://www.shairport.com/pudong/cxf/index.html", "src.maglev"],
+      ["https://www.shmetro.com/", "src.link"],
+      ["https://global.alipay.com/", "src.alipay"],
+      ["https://pay.weixin.qq.com/", "src.wechat"]
+    ];
+    return '<div class="card flat" style="margin-top:1.1rem"><p class="card-t">' + esc(t("ride.srcT")) + "</p>" +
+      '<p class="card-s">' + esc(t("ride.srcS")) + "</p><ul class=\"srcs\">" +
+      links.map(function (l) {
+        return '<li><a href="' + l[0] + '" target="_blank" rel="noopener">' + esc(t(l[1])) + " &#8599;</a></li>";
+      }).join("") + "</ul></div>";
+  }
+
   function renderRide() {
+    var now = shMinutes();
+    var p = place();
+    var opts = rideOptions(now);
+    var anyRail = opts.some(function (o) { return o.mode !== "taxi" && o.st !== "shut"; });
+    var available = opts.filter(function (o) { return o.mode !== "taxi"; }).map(function (o) { return o.mode; });
+    var mode = state.mode;
+    if (available.indexOf(mode) < 0) {
+      var r = opts.filter(function (o) { return o.rec; })[0];
+      mode = r && r.mode !== "taxi" ? r.mode : (available[0] || "");
+    }
+
     var h = "<h1>" + esc(t("ride.title")) + "</h1>";
-    h += '<p class="sub" style="margin-bottom:.4rem">' + esc(t("ride.from")) + '</p><div class="seg">';
+    h += '<p class="lbl">' + esc(t("ride.aptQ")) + '</p><div class="seg">';
     AIRPORTS.forEach(function (a) {
-      h += '<button data-act="apt" data-v="' + a.id + '" class="' + (state.airport === a.id ? "on" : "") + '">' + esc(a.name) + "</button>";
-    });
-    h += "</div>";
-    h += '<p class="sub" style="margin-bottom:.4rem">' + esc(t("ride.to")) + '</p><div class="seg">';
-    DESTS.forEach(function (d) {
-      h += '<button data-act="dest" data-v="' + d.id + '" class="' + (state.dest === d.id ? "on" : "") + '">' + esc(d.en) + "</button>";
+      h += '<button data-act="apt" data-v="' + a.id + '" class="' + (state.airport === a.id ? "on" : "") + '">' + esc(t("apt." + a.id)) + "</button>";
     });
     h += "</div>";
 
-    rideOptions().forEach(function (o) {
-      h += '<div class="opt' + (o.rec ? " rec" : "") + '">' +
+    h += '<p class="lbl">' + esc(t("ride.destQ")) + "</p>" + chips() +
+      '<div class="addrrow"><input id="addrIn" type="text" data-field="addr" enterkeyhint="go" value="' + esc(state.addr) +
+      '" placeholder="' + esc(t("ride.addrPh")) + '" aria-label="' + esc(t("ride.addrPh")) + '">' +
+      '<button class="addbtn" data-act="addrgo" aria-label="' + esc(t("ride.custom")) + '">&#8594;</button></div>' +
+      '<p class="hint">' + esc(t("ride.addrHint")) + "</p>" +
+      destBlock();
+
+    if (!p) {
+      h += '<div class="band plain">' + esc(t("ride.customT")) + " " + esc(t("ride.customB")) + "</div>";
+      h += '<div class="band">' + esc(t("ride.addrWarn")) + "</div>";
+      h += taxiBlock();
+      return h + sourcesBlock() + facts();
+    }
+
+    h += '<div class="card flat svc"><div class="card-h"><p class="card-t">' + esc(t("ride.nowT")) +
+      '</p><p class="card-n mono">' + hhmm(now) + "</p></div>" +
+      svcRow(t("ride.line2"), SVC[state.airport].metro, now) +
+      (state.airport === "pvg" ? svcRow(t("ride.maglev"), SVC.pvg.maglev, now) : "") +
+      (state.airport === "pvg" && p.id === "hqr" ? svcRow(t("ride.link"), SVC.pvg.link, now) : "") +
+      "</div>";
+
+    if (!anyRail) h += '<div class="band bad"><strong>' + esc(t("ride.nightT")) + "</strong><br>" + esc(t("ride.nightB")) + "</div>";
+
+    opts.forEach(function (o) {
+      var shut = o.st === "shut";
+      h += '<div class="opt' + (o.rec ? " rec" : "") + (shut ? " off" : "") + '">' +
         '<span class="oi">' + svg(SM[o.ic], "100%", 1.5) + "</span>" +
         '<div class="body"><div class="row"><span class="nm">' + esc(t(o.k)) +
         (o.rec ? '<span class="tag">' + esc(t("ride.rec")) + "</span>" : "") + "</span>" +
         '<span class="pr">' + esc(o.price) + "</span></div>" +
-        '<p class="meta">' + o.time + " " + esc(t("ride.min")) + " \u00b7 " + esc(t(o.meta)) + "</p></div></div>";
+        '<p class="meta">' + o.time + " " + esc(t("ride.min")) + " \u00b7 " + esc(t(o.meta)) + "</p>" +
+        (o.note && !shut ? '<p class="note">' + esc(o.note) + "</p>" : "") +
+        (o.bag ? '<p class="bag"><span class="bi">' + svg(SM.belt, "100%", 1.5) + "</span>" + esc(t(o.bag)) + "</p>" : "") +
+        (shut ? '<p class="note off">' + esc(t("ride.notRun")) + " \u00b7 " + esc(t("ride.lastT")) + " " + hhmm(o.last) + "</p>" : "") +
+        "</div></div>";
     });
 
-    h += '<h2 style="margin-top:1.2rem">' + esc(t("ride.taps")) + "</h2>";
-    var acts = [["ride.a1", "ride.a1s"], ["ride.a2", "ride.a2s"], ["ride.a3", "ride.a3s"]];
-    acts.forEach(function (a, i) {
-      h += '<button class="check" data-act="goto" data-v="practice"><span class="num">' + (i + 1) + "</span>" +
-        '<span><span class="t">' + esc(t(a[0])) + '</span><span class="s">' + esc(t(a[1])) + "</span></span>" +
-        '<span class="go">&#8250;</span></button>';
-    });
+    h += '<h2 style="margin-top:1.3rem">' + esc(t("ride.stepsT")) + '</h2><p class="sub">' + esc(t("ride.stepsS")) + "</p>";
+    if (available.length) {
+      h += '<div class="seg sm" style="margin-top:.6rem">';
+      available.forEach(function (m) {
+        var label = m === "maglev" ? t("ride.maglev") : m === "link" ? t("ride.link") : t("ride.line2");
+        h += '<button data-act="mode" data-v="' + m + '" class="' + (mode === m ? "on" : "") + '">' + esc(label) + "</button>";
+      });
+      h += "</div>";
+      walkSteps(mode).forEach(function (k, i) {
+        h += '<div class="wstep"><span class="wn">' + (i + 1) + "</span><span><span class=\"wt\">" +
+          esc(t("w." + k + "t")) + '</span><span class="ws">' + esc(t("w." + k + "s")) + "</span></span></div>";
+      });
+    }
 
-    h += figMachine();
+    h += taxiBlock();
 
-    h += tip("belt", "ride.secT", "ride.secB");
-    h += tip("exit", "ride.exitT", "ride.exitB");
-    if (state.airport === "pvg") h += tip("maglev", "ride.magT", "ride.magB");
-
-    h += '<h2 style="margin-top:1.2rem">' + esc(t("ride.traps")) + "</h2>";
+    h += '<h2 style="margin-top:1.3rem">' + esc(t("ride.traps")) + "</h2>";
     ["1", "2", "3", "4"].forEach(function (n) {
       var open = state.openTrap[n];
       h += '<div class="acc' + (open ? " open" : "") + '"><button data-act="trap" data-v="' + n + '"><span class="dot"></span><span>' +
         esc(t("tr" + n + "t")) + '</span><span style="margin-left:auto;color:var(--text-secondary)">' + (open ? "\u2212" : "+") + "</span></button>" +
         '<div class="body">' + esc(t("tr" + n + "b")) + "</div></div>";
     });
+
+    h += sourcesBlock();
 
     h += '<div class="card flat" style="margin-top:1.1rem"><p class="card-t">' + esc(t("ride.handT")) + "</p>" +
       '<p class="card-s">' + esc(t("ride.handS")) + "</p></div>";
@@ -401,7 +645,7 @@
       h += fixRow(i + 1, f[0], f[1]);
     });
 
-    return h + facts();
+    return h + sourcesBlock() + facts();
   }
 
   function renderSim() {
@@ -410,8 +654,8 @@
     for (var i = 0; i < SIM.length; i++) h += (i < s.i || s.done) ? "\u25cf" : "\u25cb";
     h += "</div>";
     if (s.done) {
-      h += '<p class="q">Done \u00b7 \u00a5' + fare(38) + '</p><p class="h">People\'s Square \u00b7 single \u00b7 1 person</p>' +
-        '<div class="ticket"><p style="margin:0;font-size:.8rem">Ticket \u00b7 People\'s Square</p>' +
+      h += '<p class="q">' + esc(t("sim.doneT")) + " \u00b7 \u00a5" + fare(38) + '</p><p class="h">' + esc(t("sim.doneH")) + "</p>" +
+        '<div class="ticket"><p style="margin:0;font-size:.8rem">' + esc(t("sim.ticketT")) + "</p>" +
         '<p class="amt">\u00a5' + fare(38) + "</p>" +
         '<p style="margin:.2rem 0 0;font-size:.72rem;color:var(--text-secondary)">' + esc(t("home.facts")) + "</p></div>" +
         '<div class="band ok" style="margin:.6rem 0 0">' + esc(t("practice.doneB")) + "</div>" +
@@ -422,7 +666,7 @@
     h += '<p class="q">' + esc(t(st.q)) + '</p><p class="h">' + esc(t(st.h)) + '</p><div class="o">';
     st.o.forEach(function (o, idx) {
       h += '<button data-act="simPick" data-v="' + idx + '"><span class="l">' + esc(o[0]) + "</span>" +
-        (o[1] ? '<span class="s">' + esc(o[1]) + "</span>" : "") + "</button>";
+        (o[1] ? '<span class="s">' + esc(t(o[1])) + "</span>" : "") + "</button>";
     });
     h += '</div><div class="fb">' + esc(s.fb) + "</div></div>";
     return h;
@@ -439,8 +683,8 @@
       '<circle class="reader" cx="50" cy="66" r="13" fill="none" stroke="var(--brand)" stroke-width="2" stroke-dasharray="4 3"/>' +
       '<path class="lane" d="M92 66 H226" stroke-width="2" stroke-dasharray="7 7" fill="none"/>' +
       '<path d="M212 58l12 8-12 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".35"/>' +
-      '<text class="open" x="158" y="46" text-anchor="middle">OPEN</text>' +
-      '<text x="50" y="106" text-anchor="middle" font-size="11" fill="var(--text-secondary)">TAP</text>' +
+      '<text class="open" x="158" y="46" text-anchor="middle">' + esc(t("practice.gateOpen")) + '</text>' +
+      '<text x="50" y="106" text-anchor="middle" font-size="11" fill="var(--text-secondary)">' + esc(t("practice.tap")) + '</text>' +
       "</svg></div>" +
       '<p class="cap">' + esc(state.gate ? t("practice.outCap") : t("practice.tapCap")) + "</p>";
     return h + facts();
@@ -451,7 +695,8 @@
     "\u6211\u8981\u5145\u503c 50 \u5143",
     "\u6211\u5750\u8fc7\u7ad9\u4e86",
     "\u6211\u8981\u4e70\u4e00\u5f20\u53bb\u4eba\u6c11\u5e7f\u573a\u7684\u5355\u7a0b\u7968",
-    "\u8fd9\u53f0\u673a\u5668\u4e0d\u6536\u6211\u7684\u5361"
+    "\u8fd9\u53f0\u673a\u5668\u4e0d\u6536\u6211\u7684\u5361",
+    "\u8bf7\u5e26\u6211\u53bb\u8fd9\u4e2a\u5730\u5740"
   ];
 
   var FB_CATS = ["bug", "fact", "idea", "other"];
@@ -560,9 +805,11 @@
   }
 
   function renderHelp() {
-    var h = "<h1>" + esc(t("help.title")) + '</h1><p class="sub">' + esc(t("help.sub")) + "</p>";
+    var h = "<h1>" + esc(t("help.title")) + '</h1><p class="sub">' + esc(t("help.sub")) + "</p>" +
+      '<p class="hint" style="margin-top:.5rem">' + esc(t("help.enlarge")) + "</p>";
     PHRASES.forEach(function (cn, i) {
-      h += '<div class="staff' + (i === 0 ? " big" : "") + '"><p class="cn">' + esc(cn) + '</p><p class="en">' + esc(t("help.p" + (i + 1))) + "</p></div>";
+      h += '<button class="staff' + (i === 0 ? " big" : "") + '" data-act="sheet" data-v="p' + i + '">' +
+        '<span class="cn">' + esc(cn) + '</span><span class="en">' + esc(t("help.p" + (i + 1))) + "</span></button>";
     });
     h += '<h2 style="margin-top:1.3rem">' + esc(t("help.revT")) + '</h2><p class="sub">' + esc(t("help.revS")) + "</p>";
     h += '<div class="rev" style="margin-top:.6rem">';
@@ -584,7 +831,54 @@
     el.textContent = msg;
     el.classList.add("on");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { el.classList.remove("on"); }, 1600);
+    /* 1.6 s was too short for a non-native reader to finish the sentence. */
+    toastTimer = setTimeout(function () { el.classList.remove("on"); }, 3200);
+  }
+
+  /* One polite live region for page changes only — the old aria-live on
+     .page re-read the whole screen after every tap. */
+  function announce(msg) {
+    var el = document.getElementById("announce");
+    if (!el) return;
+    el.textContent = "";
+    setTimeout(function () { el.textContent = msg; }, 60);
+  }
+
+  /* Full-screen card: the whole point of a Chinese phrase is handing the
+     phone over, so it has to fill the screen at arm's length. */
+  function sheetContent(v) {
+    if (v === "dest") {
+      /* The phrase on this card is read by the driver, so it must stay
+         Chinese whatever the visitor's interface language is. */
+      var p = place();
+      if (p) return { phrase: PHRASES[5], big: p.zh, sub: t("pl." + p.id) };
+      return { phrase: PHRASES[5], big: state.addr, sub: t("help.p6") };
+    }
+    var i = parseInt(String(v).slice(1), 10) || 0;
+    return { phrase: "", big: PHRASES[i] || "", sub: t("help.p" + (i + 1)) };
+  }
+
+  function openSheet(v) {
+    var c = sheetContent(v);
+    var el = document.getElementById("sheet");
+    if (!el) return;
+    el.innerHTML = '<div class="sheet-panel" role="dialog" aria-modal="true" aria-label="' + esc(c.big) + '">' +
+      '<button class="sheet-x" data-act="sheetclose" aria-label="' + esc(t("sheet.close")) + '">&#10005;</button>' +
+      (c.phrase ? '<p class="sheet-ph">' + esc(c.phrase) + "</p>" : "") +
+      '<p class="sheet-big">' + esc(c.big) + "</p>" +
+      (c.sub ? '<p class="sheet-sub">' + esc(c.sub) + "</p>" : "") +
+      '<p class="sheet-note">' + esc(t("sheet.driver")) + "</p></div>";
+    el.hidden = false;
+    el.classList.add("on");
+    var x = el.querySelector(".sheet-x");
+    if (x) x.focus();
+  }
+  function closeSheet() {
+    var el = document.getElementById("sheet");
+    if (!el) return;
+    el.classList.remove("on");
+    el.hidden = true;
+    el.innerHTML = "";
   }
 
   function applyFs() {
@@ -592,7 +886,7 @@
     var b = document.getElementById("fsBtn");
     if (b) {
       b.textContent = state.fs === "md" ? "Aa" : state.fs === "lg" ? "Aa+" : "Aa++";
-      b.setAttribute("aria-label", "Text size: " + state.fs);
+      b.setAttribute("aria-label", t("ui.fs") + ": " + state.fs);
     }
   }
 
@@ -600,35 +894,73 @@
     var map = { home: renderHome, ride: renderRide, pay: renderPay, practice: renderPractice, help: renderHelp };
     var pg = document.getElementById("page");
     pg.innerHTML = map[state.tab]();
+    document.documentElement.lang = state.lang;
+    document.title = t("brand.title");
+    var tn = document.getElementById("tbName");
+    if (tn) tn.textContent = t("ui.appName");
+    var off = document.getElementById("sbOffline");
+    if (off) off.textContent = t("ui.offline");
     var nb = document.getElementById("tabbar");
+    nb.setAttribute("aria-label", t("ui.nav"));
     nb.innerHTML = TABS.map(function (k) {
-      return '<button class="tab' + (state.tab === k ? " on" : "") + '" data-act="tab" data-v="' + k + '">' +
+      return '<button class="tab' + (state.tab === k ? " on" : "") + '" data-act="tab" data-v="' + k + '" aria-current="' + (state.tab === k ? "page" : "false") + '">' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
         ICON[k] + "</svg><span>" + esc(t("nav." + k)) + "</span></button>";
     }).join("");
     var lb = document.getElementById("langBar");
     lb.innerHTML = [["en", "English"], ["ja", "\u65e5\u672c\u8a9e"], ["ko", "\ud55c\uad6d\uc5b4"]].map(function (l) {
-      return '<button class="langchip' + (state.lang === l[0] ? " on" : "") + '" data-act="lang" data-v="' + l[0] + '" lang="' + l[0] + '">' + l[1] + "</button>";
+      return '<button class="langchip' + (state.lang === l[0] ? " on" : "") + '" data-act="lang" data-v="' + l[0] + '" lang="' + l[0] + '" aria-pressed="' + (state.lang === l[0]) + '">' + l[1] + "</button>";
     }).join("");
     if (pg) pg.scrollTop = 0;
+  }
+
+  function goTab(k) {
+    state.tab = k;
+    render();
+    announce(t("nav." + k));
+    var h1 = document.querySelector("#page h1");
+    if (h1) { h1.setAttribute("tabindex", "-1"); h1.focus({ preventScroll: true }); }
   }
 
   document.addEventListener("click", function (e) {
     var el = e.target.closest("[data-act]");
     if (!el) return;
     var act = el.getAttribute("data-act"), v = el.getAttribute("data-v");
-    if (act === "tab") { state.tab = v; render(); }
-    else if (act === "lang") { state.lang = v; try { localStorage.setItem("slk_lang", v); } catch (err) {} render(); }
+    if (act === "tab") { goTab(v); }
+    else if (act === "lang") {
+      state.lang = v;
+      try { localStorage.setItem("slk_lang", v); } catch (err) {}
+      render();
+      announce(t("nav." + state.tab) + " \u00b7 " + v.toUpperCase());
+    }
     else if (act === "fs") {
       state.fs = FS[(FS.indexOf(state.fs) + 1) % FS.length];
       try { localStorage.setItem("slk_fs", state.fs); } catch (err) {}
       applyFs();
     }
-    else if (act === "goto") { state.tab = v; render(); }
-    else if (act === "check") { state.done[v] = !state.done[v]; render(); }
-    else if (act === "online") { state.online = !state.online; render(); }
-    else if (act === "apt") { state.airport = v; render(); }
-    else if (act === "dest") { state.dest = v; render(); }
+    else if (act === "goto") { goTab(v); }
+    else if (act === "tick") {
+      state.done[v] = !state.done[v];
+      saveDone();
+      render();
+    }
+    else if (act === "how") { state.online = !state.online; render(); }
+    else if (act === "installx") {
+      state.installX = true;
+      try { localStorage.setItem("slk_installx", "1"); } catch (err) {}
+      render();
+    }
+    else if (act === "apt") { state.airport = v; state.mode = ""; render(); }
+    else if (act === "dest") { state.dest = v; state.addr = ""; state.mode = ""; render(); }
+    else if (act === "mode") { state.mode = v; render(); }
+    else if (act === "addrgo") {
+      var inp = document.getElementById("addrIn");
+      if (inp) state.addr = inp.value.trim();
+      state.mode = "";
+      render();
+    }
+    else if (act === "sheet") { openSheet(v); }
+    else if (act === "sheetclose") { closeSheet(); }
     else if (act === "trap") { state.openTrap[v] = !state.openTrap[v]; render(); }
     else if (act === "gate") { state.gate = !state.gate; render(); }
     else if (act === "toast") { toast(v); }
@@ -655,11 +987,22 @@
     }
   });
 
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { closeSheet(); return; }
+    if (e.key === "Enter" && e.target && e.target.id === "addrIn") {
+      e.preventDefault();
+      state.addr = e.target.value.trim();
+      state.mode = "";
+      render();
+    }
+  });
+
   document.addEventListener("input", function (e) {
     var el = e.target;
     var field = el && el.getAttribute ? el.getAttribute("data-fbfield") : null;
     if (field === "msg") state.fb.msg = el.value;
     else if (field === "contact") state.fb.contact = el.value;
+    else if (el && el.getAttribute && el.getAttribute("data-field") === "addr") state.addr = el.value;
   });
 
   function boot() {
@@ -683,6 +1026,10 @@
       }
       var fs = localStorage.getItem("slk_fs");
       if (fs && FS.indexOf(fs) > -1) state.fs = fs;
+      /* The checklist used to vanish on refresh — the north-star metric was
+         impossible to reach because nothing ever wrote state.done. */
+      var dn = localStorage.getItem("slk_done");
+      if (dn) state.done = JSON.parse(dn) || {};
     } catch (err) {}
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", function () {
