@@ -90,6 +90,8 @@ var C = {
       ["WeChat Pay — foreign cards", "https://pay.weixin.qq.com/"]
     ],
     other: "Other languages",
+    shareCopy: "Copy link", shareNative: "Share\u2026", shareDone: "Link copied", shareFail: "Copy it from the address bar",
+    shareText: "Landing in Shanghai? Get online, pay, and ride into the city \u2014 the first 30 minutes, as pictures. Works offline.",
     appPath: "../index.html?lang=en"
   },
   ja: {
@@ -163,6 +165,8 @@ var C = {
       ["WeChat Pay — 海外カード", "https://pay.weixin.qq.com/"]
     ],
     other: "他の言語",
+    shareCopy: "リンクをコピー", shareNative: "共有\u2026", shareDone: "コピーしました", shareFail: "アドレスバーからコピーしてください",
+    shareText: "上海に着きますか？ネット接続・支払い・市内への移動\u2014最初の30分を画像で。オフラインでも使えます。",
     appPath: "../index.html?lang=ja"
   },
   ko: {
@@ -236,6 +240,8 @@ var C = {
       ["위챗페이 — 해외 카드", "https://pay.weixin.qq.com/"]
     ],
     other: "다른 언어",
+    shareCopy: "링크 복사", shareNative: "공유\u2026", shareDone: "복사했습니다", shareFail: "주소창에서 복사하세요",
+    shareText: "상하이에 오시나요? 인터넷 연결, 결제, 시내 이동 \u2014 첫 30분을 그림으로. 오프라인에서도 됩니다.",
     appPath: "../index.html?lang=ko"
   }
 };
@@ -309,7 +315,9 @@ function page(c) {
     c.faq.map(function (q) {
       return '  <h3>' + esc(q[0]) + '</h3>\n  <p>' + esc(q[1]) + '</p>';
     }).join("\n") +
-    '\n  <h2>' + esc(c.src) + '</h2>\n  <ul class="srcs">' +
+    '\n  <div class="share"><button id="shc" type="button">' + esc(c.shareCopy) + '</button>' +
+    '<button id="shn" type="button">' + esc(c.shareNative) + '</button><span id="shm" role="status" aria-live="polite"></span></div>\n' +
+    '  <h2>' + esc(c.src) + '</h2>\n  <ul class="srcs">' +
     c.srcs.map(function (s) { return '<li><a href="' + s[1] + '" rel="noopener">' + esc(s[0]) + '</a></li>'; }).join("") +
     '</ul>\n' +
     '  <p class="trust">' + esc(c.trust) + '</p>\n' +
@@ -317,7 +325,26 @@ function page(c) {
     ["en", "ja", "ko"].map(function (l) {
       return '<a href="../' + l + '/" hreflang="' + l + '">' + l.toUpperCase() + '</a>';
     }).join(" · ") + '</nav>\n' +
-    '</main>\n</body>\n</html>\n';
+    '</main>\n<script>\n' + SHARE_JS(c) + '\n</script>\n</body>\n</html>\n';
+}
+
+function SHARE_JS(c) {
+  return [
+    "(function(){",
+    "  var u = location.href.split('#')[0];",
+    "  var c = document.getElementById('shc'), n = document.getElementById('shn'), m = document.getElementById('shm');",
+    "  if (!navigator.share) n.hidden = true;",
+    "  c.addEventListener('click', function(){",
+    "    if (navigator.clipboard && navigator.clipboard.writeText) {",
+    "      navigator.clipboard.writeText(u).then(function(){ m.textContent = " + JSON.stringify(c.shareDone) + "; },",
+    "        function(){ m.textContent = " + JSON.stringify(c.shareFail) + "; });",
+    "    } else { m.textContent = " + JSON.stringify(c.shareFail) + "; }",
+    "  });",
+    "  n.addEventListener('click', function(){",
+    "    navigator.share({ title: document.title, text: " + JSON.stringify(c.shareText) + ", url: u }).catch(function(){});",
+    "  });",
+    "})();"
+  ].join("\n");
 }
 
 var CSS = [
@@ -336,6 +363,10 @@ var CSS = [
   "thead th { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; opacity: .7; }",
   ".trust { font-size: .85rem; opacity: .75; margin-top: 2rem; }",
   ".srcs a, .langs a { color: #1D4ED8; }",
+  ".share { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 2rem 0 0; }",
+  ".share button { font: inherit; font-weight: 600; padding: .6rem 1rem; border-radius: 999px; border: 1px solid #1D4ED8; background: transparent; color: #1D4ED8; cursor: pointer; }",
+  ".share #shc { background: #1D4ED8; color: #fff; }",
+  ".share span { font-size: .88rem; opacity: .8; }",
   "@media (prefers-color-scheme: dark) { body { background: #0E1117; color: #F2F5F9; } .cta { background: #7AA2FF; color: #0E1117; } .srcs a, .langs a { color: #7AA2FF; } }"
 ].join("\n");
 
