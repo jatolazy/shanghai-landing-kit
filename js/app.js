@@ -774,16 +774,28 @@ var FB_CATS = ["bug", "fact", "idea", "other"];
   }
 
   /* Fallback: forward by email if the cloud write fails. */
-  function emailFallback(row, done) {
+  function feedbackTarget() {
+    /* The mailbox must never be shipped in plain text: scrapers read config.js
+       and the network tab. FormSubmit issues a random string ("invisible
+       email") that stands in for the address, so prefer it and keep the naked
+       address only as a fork-compatibility fallback. */
     var cfg = window.SLK_CONFIG || {};
-    var email = cfg.feedbackEmail || "";
-    if (!email || email.indexOf("@") < 0 || email.indexOf("YOUR_EMAIL") === 0) { done(false); return; }
+    var token = (cfg.feedbackToken || "").trim();
+    if (token) return token;
+    var legacy = (cfg.legacyEmail || cfg.feedbackEmail || "").trim();
+    if (legacy && legacy.indexOf("@") > 0 && legacy.indexOf("YOUR_EMAIL") !== 0) return legacy;
+    return "";
+  }
+
+  function emailFallback(row, done) {
+    var target = feedbackTarget();
+    if (!target) { done(false); return; }
     var payload = {
       _subject: "SLK feedback \u00b7 " + row.type + " \u00b7 " + row.language,
       _replyto: row.contact || "noreply@example.com",
       type: row.type, message: row.message, language: row.language, page: row.page
     };
-    fetch("https://formsubmit.co/ajax/" + email, {
+    fetch("https://formsubmit.co/ajax/" + encodeURIComponent(target), {
       method: "POST",
       headers: { "Content-Type": "application/json", "Accept": "application/json" },
       body: JSON.stringify(payload)
