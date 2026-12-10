@@ -1,4 +1,4 @@
-var CACHE = "slk-v37";
+var CACHE = "slk-v38";
 var ASSETS = [
   "./",
   "./index.html",
@@ -12,7 +12,9 @@ var ASSETS = [
   "./icons/icon-180.png",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
-  "./og.png"
+  "./og.png",
+  "./icons/qr-live.svg",
+  "./icons/qr-public.svg"
 ];
 
 self.addEventListener("install", function (e) {
