@@ -1,4 +1,4 @@
-var CACHE = "slk-v41";
+var CACHE = "slk-v42";
 var ASSETS = [
   "./",
   "./index.html",
@@ -31,17 +31,31 @@ self.addEventListener("activate", function (e) {
   }).then(function () { return self.clients.claim(); }));
 });
 
+/* A 403 is the share-code gate rejecting us, and 5xx is the host having a bad
+   day — neither is a page the user can do anything with. Both fall back to the
+   cached copy, otherwise an installed app goes blank the day the cookie lapses. */
+function usable(res) {
+  return res && res.status !== 403 && res.status !== 404 && res.status < 500;
+}
+
+function fromCache(req) {
+  return caches.match(req).then(function (cached) {
+    return cached || (req.mode === "navigate" ? caches.match("./index.html") : undefined);
+  });
+}
+
 function networkFirst(e) {
   return fetch(e.request).then(function (res) {
     if (res && res.status === 200) {
       var copy = res.clone();
       caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
     }
+    if (!usable(res)) {
+      return fromCache(e.request).then(function (cached) { return cached || res; });
+    }
     return res;
   }).catch(function () {
-    return caches.match(e.request).then(function (cached) {
-      return cached || (e.request.mode === "navigate" ? caches.match("./index.html") : undefined);
-    });
+    return fromCache(e.request);
   });
 }
 
@@ -57,8 +71,11 @@ self.addEventListener("fetch", function (e) {
   e.respondWith(
     caches.match(e.request).then(function (cached) {
       if (cached) return cached;
+      /* Only same-origin replies are cached: a third-party 200 would otherwise
+         land in our cache under a foreign URL. */
+      var sameOrigin = url.indexOf(self.location.origin) === 0;
       return fetch(e.request).then(function (res) {
-        if (res && res.status === 200 && url.indexOf("http") === 0) {
+        if (res && res.status === 200 && sameOrigin) {
           var copy = res.clone();
           caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
         }
