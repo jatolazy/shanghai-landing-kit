@@ -35,6 +35,10 @@ th, td { text-align: left; padding: .5rem .5rem; border-bottom: 1px solid rgba(1
 thead th { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; opacity: .7; }
 .trust { font-size: .85rem; opacity: .75; margin-top: 2rem; }
 .srcs a, .langs a { color: #1D4ED8; }
+.share { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 2rem 0 0; }
+.share button { font: inherit; font-weight: 600; padding: .6rem 1rem; border-radius: 999px; border: 1px solid #1D4ED8; background: transparent; color: #1D4ED8; cursor: pointer; }
+.share #shc { background: #1D4ED8; color: #fff; }
+.share span { font-size: .88rem; opacity: .8; }
 @media (prefers-color-scheme: dark) { body { background: #0E1117; color: #F2F5F9; } .cta { background: #7AA2FF; color: #0E1117; } .srcs a, .langs a { color: #7AA2FF; } }
   </style>
 </head>
@@ -64,10 +68,27 @@ thead th { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; o
   <p>T1 arrivals gate 11, T2 arrivals gate 25. Both are staffed and open 24 hours. Ignore anyone offering a car inside the hall.</p>
   <h3>Does Alipay work without a Chinese phone number?</h3>
   <p>Yes. It accepts a foreign number and passport verification. WeChat Pay often needs an existing user to scan a QR code to open a new account.</p>
+  <div class="share"><button id="shc" type="button">Copy link</button><button id="shn" type="button">Share…</button><span id="shm" role="status" aria-live="polite"></span></div>
   <h2>Sources</h2>
   <ul class="srcs"><li><a href="https://www.shmetro.com/" rel="noopener">Shanghai Metro — fares, first and last trains</a></li><li><a href="https://www.shairport.com/pudong/cxf/index.html" rel="noopener">Shanghai Airport — maglev hours and fares</a></li><li><a href="https://global.alipay.com/" rel="noopener">Alipay for international visitors</a></li><li><a href="https://pay.weixin.qq.com/" rel="noopener">WeChat Pay — foreign cards</a></li></ul>
   <p class="trust">Not official. Not run by Shanghai Metro, Alipay or WeChat. Fares and hours checked 10 December 2026 — if a sign, a machine or an app disagrees with this page, they are right.</p>
   <nav class="langs">Other languages: <a href="../en/" hreflang="en">EN</a> · <a href="../ja/" hreflang="ja">JA</a> · <a href="../ko/" hreflang="ko">KO</a></nav>
 </main>
+<script>
+(function(){
+  var u = location.href.split('#')[0];
+  var c = document.getElementById('shc'), n = document.getElementById('shn'), m = document.getElementById('shm');
+  if (!navigator.share) n.hidden = true;
+  c.addEventListener('click', function(){
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(u).then(function(){ m.textContent = "Link copied"; },
+        function(){ m.textContent = "Copy it from the address bar"; });
+    } else { m.textContent = "Copy it from the address bar"; }
+  });
+  n.addEventListener('click', function(){
+    navigator.share({ title: document.title, text: "Landing in Shanghai? Get online, pay, and ride into the city — the first 30 minutes, as pictures. Works offline.", url: u }).catch(function(){});
+  });
+})();
+</script>
 </body>
 </html>
