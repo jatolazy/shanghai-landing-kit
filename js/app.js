@@ -486,24 +486,31 @@
     return h + "</div></section>";
   }
 
-  function sendFeedback(btn) {
-    var f = state.fb;
+  /* Lazily create ONE cloud client from publicConfig (SDK loads via defer). */
+  function getCloud() {
+    if (window.__slkCloud) return window.__slkCloud;
+    var cfg = window.SLK_CONFIG || {};
+    var c = cfg.cloud || {};
+    if (typeof WorkBuddyCloud === "undefined" || !c.endpoint || !c.publishableKey) return null;
+    try {
+      window.__slkCloud = WorkBuddyCloud.createWorkBuddyCloud({
+        endpoint: c.endpoint,
+        oauthRelayBaseUrl: c.oauthRelayBaseUrl,
+        publishableKey: c.publishableKey
+      });
+      return window.__slkCloud;
+    } catch (e) { return null; }
+  }
+
+  /* Fallback: forward by email if the cloud write fails. */
+  function emailFallback(row, done) {
     var cfg = window.SLK_CONFIG || {};
     var email = cfg.feedbackEmail || "";
-    if (!email || email.indexOf("@") < 0 || email.indexOf("YOUR_EMAIL") === 0) { toast(t("fb.notReady")); return; }
-    if (!navigator.onLine) { toast(t("fb.offline")); return; }
-    var msg = (f.msg || "").trim();
-    if (!msg) { toast(t("fb.empty")); return; }
-    f.busy = true;
-    var card = document.getElementById("fbCard");
-    if (card) card.innerHTML = renderFeedbackForm().replace(/^<section[^>]*>/, "").replace(/<\/section>$/, "");
+    if (!email || email.indexOf("@") < 0 || email.indexOf("YOUR_EMAIL") === 0) { done(false); return; }
     var payload = {
-      _subject: "SLK feedback \u00b7 " + f.cat + " \u00b7 " + state.lang,
-      _replyto: f.contact || "noreply@example.com",
-      type: f.cat,
-      message: msg,
-      language: state.lang,
-      page: state.tab
+      _subject: "SLK feedback \u00b7 " + row.type + " \u00b7 " + row.language,
+      _replyto: row.contact || "noreply@example.com",
+      type: row.type, message: row.message, language: row.language, page: row.page
     };
     fetch("https://formsubmit.co/ajax/" + email, {
       method: "POST",
@@ -511,22 +518,45 @@
       body: JSON.stringify(payload)
     }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (res) {
-        var ok = res.ok && (res.j && (res.j.success === true || res.j.success === "true" || res.j.status === "success"));
-        if (ok) {
-          state.fb = { cat: "bug", msg: "", contact: "", busy: false };
-          toast(t("fb.ok"));
-        } else {
-          state.fb.busy = false;
-          toast(t("fb.fail"));
-        }
-        var c2 = document.getElementById("fbCard");
-        if (c2) c2.innerHTML = renderFeedbackForm().replace(/^<section[^>]*>/, "").replace(/<\/section>$/, "");
-      }).catch(function () {
+        done(res.ok && res.j && (res.j.success === true || res.j.success === "true" || res.j.status === "success"));
+      }).catch(function () { done(false); });
+  }
+
+  function sendFeedback(btn) {
+    var f = state.fb;
+    if (!navigator.onLine) { toast(t("fb.offline")); return; }
+    var msg = (f.msg || "").trim();
+    if (!msg) { toast(t("fb.empty")); return; }
+    f.busy = true;
+    var card = document.getElementById("fbCard");
+    if (card) card.innerHTML = renderFeedbackForm().replace(/^<section[^>]*>/, "").replace(/<\/section>$/, "");
+
+    var row = { type: f.cat, message: msg, language: state.lang, page: state.tab };
+    if (f.contact) row.contact = f.contact;
+
+    var done = function (ok) {
+      if (ok) {
+        state.fb = { cat: "bug", msg: "", contact: "", busy: false };
+        toast(t("fb.ok"));
+      } else {
         state.fb.busy = false;
-        var c3 = document.getElementById("fbCard");
-        if (c3) c3.innerHTML = renderFeedbackForm().replace(/^<section[^>]*>/, "").replace(/<\/section>$/, "");
         toast(t("fb.fail"));
-      });
+      }
+      var c2 = document.getElementById("fbCard");
+      if (c2) c2.innerHTML = renderFeedbackForm().replace(/^<section[^>]*>/, "").replace(/<\/section>$/, "");
+    };
+
+    var cloud = getCloud();
+    if (cloud && cloud.database) {
+      /* Primary path: persist to the cloud database (anonymous insert). */
+      cloud.database.from("feedback").insert(row).then(function (res) {
+        if (res && res.error) { emailFallback(row, done); return; }
+        done(true);
+      }).catch(function () { emailFallback(row, done); });
+    } else {
+      /* SDK not ready / unavailable: fall back to email forwarding. */
+      emailFallback(row, done);
+    }
   }
 
   function renderHelp() {
