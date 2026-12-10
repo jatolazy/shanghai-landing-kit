@@ -1,4 +1,4 @@
-var CACHE = "slk-v42";
+var CACHE = "slk-v43";
 var ASSETS = [
   "./",
   "./index.html",
