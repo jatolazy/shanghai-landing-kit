@@ -344,5 +344,19 @@ window.I18N = {
   "sim.h8":  { en: "notes, change given", ja: "紙幣のみ、お釣りあり", ko: "지폐만, 거스름돈 있음" },
   "sim.h9":  { en: "Alipay or WeChat", ja: "AlipayまたはWeChat", ko: "알리페이 또는 위챗" },
   "sim.h10": { en: "the card is for the gate, not this machine", ja: "このカードは改札用。券売機では使えません", ko: "이 카드는 개찰구용. 발매기에서는 쓸 수 없습니다" },
-  "practice.gateOpen": { en: "OPEN", ja: "開", ko: "열림" }
+  "practice.gateOpen": { en: "OPEN", ja: "開", ko: "열림" },
+
+  /* ---------- v1.3.2 · 分享 ---------- */
+  "share.btn":     { en: "Share", ja: "共有", ko: "공유" },
+  "share.t":       { en: "Send this to a friend", ja: "友だちに送る", ko: "친구에게 보내기" },
+  "share.s":       { en: "Someone landing in Shanghai after you? This is the whole first half hour, in one link.", ja: "あなたの後に上海に着く人はいますか？最初の30分が、このリンクひとつで終わります。", ko: "당신 뒤에 상하이에 오는 사람이 있나요? 첫 30분이 이 링크 하나로 해결됩니다." },
+  "share.native":  { en: "Share\u2026", ja: "共有\u2026", ko: "공유\u2026" },
+  "share.copy":    { en: "Copy link", ja: "リンクをコピー", ko: "링크 복사" },
+  "share.copied":  { en: "Link copied", ja: "リンクをコピーしました", ko: "링크를 복사했습니다" },
+  "share.copyfail":{ en: "Press and hold the link to copy it", ja: "リンクを長押ししてコピーしてください", ko: "링크를 길게 눌러 복사하세요" },
+  "share.qr":      { en: "Or scan with another phone", ja: "別のスマホで読み取る", ko: "다른 휴대폰으로 스캔" },
+  "share.note":    { en: "No account, no app. Works offline after the first visit.", ja: "アカウントもアプリも不要。一度開けばオフラインでも使えます。", ko: "계정도 앱도 필요 없습니다. 한 번 열면 오프라인에서도 됩니다." },
+  "share.title":   { en: "Shanghai Landing Kit", ja: "上海 到着キット", ko: "상하이 도착 키트" },
+  "share.text":    { en: "Landing in Shanghai? Get online, pay, and ride into the city \u2014 the first 30 minutes, as pictures. Works offline.", ja: "上海に着きますか？ネット接続・支払い・市内への移動\u2014最初の30分を画像で。オフラインでも使えます。", ko: "상하이에 오시나요? 인터넷 연결, 결제, 시내 이동 \u2014 첫 30분을 그림으로. 오프라인에서도 됩니다." },
+  "share.cardT":   { en: "Share this guide", ja: "このガイドを共有", ko: "이 안내를 공유" }
 };
