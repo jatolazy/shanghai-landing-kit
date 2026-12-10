@@ -26,6 +26,12 @@
    To use a naked address anyway (not recommended), set
    `legacyEmail` instead — the code still accepts it, but it is
    visible to every visitor and to scrapers.
+
+   IMPORTANT — activation is per domain. The token above is active
+   on https://shanghai-landing-kit.app.workbuddy.host/ only. On
+   https://jatolazy.github.io/ FormSubmit answers "This form needs
+   Activation", so that host needs its own activation: submit the
+   form there once, then click the link in the mail it sends.
    ------------------------------------------------------------------ */
 window.SLK_CONFIG = {
   /* Random string from FormSubmit, e.g. "a1b2c3d4e5f6". Leave empty to
@@ -35,7 +41,13 @@ window.SLK_CONFIG = {
   legacyEmail: "",
   repoUrl: "https://github.com/jatolazy/shanghai-landing-kit",
   /* WorkBuddy Cloud Service — public config, safe to ship in front-end code.
-     The server enforces an exact Origin match on publishableKey. */
+     The server enforces an exact Origin match on publishableKey.
+
+     Consequence worth knowing: the key is bound to the ORIGIN below, so on any
+     other domain (for example the GitHub Pages mirror) cloud writes are
+     rejected by design. There the FormSubmit fallback is the only path — which
+     is why that domain must also be activated separately. Activation is per
+     domain, not per address. */
   cloud: {
     endpoint: "https://shanghai-landing-kit.app.workbuddy.host",
     oauthRelayBaseUrl: "https://www.workbuddy.cn/v2/as/genie-baas/oauth",
