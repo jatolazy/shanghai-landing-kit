@@ -69,10 +69,10 @@ Help 页有个表单。提交会**写入 WorkBuddy 云服务的数据库**（`fe
 所有配置都在 `js/config.js`：
 
 - `cloud` —— WorkBuddy 云服务环境的公开配置（`endpoint`、`oauthRelayBaseUrl`、`publishableKey`）。游客无需登录即可提交；行级安全策略只开放匿名 `INSERT`，因此任何人都读不到、删不掉别人的留言。
-- `feedbackEmail` —— 邮箱兜底地址。删掉 `cloud` 块后，表单会完全走 FormSubmit。
+- `feedbackToken` —— FormSubmit 的**隐形邮箱**随机串，有了它你的邮箱地址不会出现在任何源码里。随便提交一次测试表单，在收到的确认邮件里就能拿到这串字符。留空则关闭邮件兜底（云端写入仍然可用）。
 - `repoUrl` ——（可选）在表单下方显示「在 GitHub 上反馈」链接。
 
-**如果你 fork 了本仓库**：随仓库发布的 `cloud` 配置属于原项目，其来源域名被锁定在原域名上——在你的域名下写入会被拒绝。请删掉 `cloud` 块改用纯 FormSubmit 通道，并把 `feedbackEmail` 改成你自己的地址。首次投递时 FormSubmit 会发一封确认邮件，点一次里面的链接才会生效。
+**如果你 fork 了本仓库**：随仓库发布的 `cloud` 配置属于原项目，其来源域名被锁定在原域名上——在你的域名下写入会被拒绝。请删掉 `cloud` 块改用纯 FormSubmit 通道，然后向 `https://formsubmit.co/你的邮箱` 提交一次测试表单，点确认链接，把确认邮件里那串随机字符填进 `feedbackToken`。**不要把邮箱地址本身提交进仓库。**
 
 不追踪任何个人数据。应用只保存留言正文、可选的回复邮箱、选择的分类/语言，以及当前所在页面。
 
