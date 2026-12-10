@@ -3,9 +3,37 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#1D4ED8">
-  <meta name="description" content="A simple offline picture guide for foreign visitors landing in Shanghai: get connected, set up payment, and ride the metro.">
+  <meta name="theme-color" content="#2563EB">
+  <meta name="description" content="A pocket guide for foreign visitors landing in Shanghai: get online, set up payment, ride the metro, and show a Chinese address card to a driver. Works offline after one visit. English, 日本語, 한국어.">
   <title>Shanghai Landing Kit</title>
+
+  <link rel="canonical" href="https://jatolazy.github.io/shanghai-landing-kit/">
+  <link rel="alternate" hreflang="en" href="https://jatolazy.github.io/shanghai-landing-kit/en/">
+  <link rel="alternate" hreflang="ja" href="https://jatolazy.github.io/shanghai-landing-kit/ja/">
+  <link rel="alternate" hreflang="ko" href="https://jatolazy.github.io/shanghai-landing-kit/ko/">
+  <link rel="alternate" hreflang="x-default" href="https://jatolazy.github.io/shanghai-landing-kit/en/">
+
+  <!-- iOS: without these an iPhone installs a bookmark, not an app -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Shanghai Kit">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Shanghai Landing Kit">
+  <meta property="og:title" content="Shanghai Landing Kit — land, pay, ride">
+  <meta property="og:description" content="The first 30 minutes in Shanghai, as pictures: airport Wi-Fi, Alipay or a tapped card, the metro, and a Chinese address card to show a driver. Offline, 3 languages.">
+  <meta property="og:url" content="https://jatolazy.github.io/shanghai-landing-kit/">
+  <meta property="og:image" content="https://jatolazy.github.io/shanghai-landing-kit/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="en">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Shanghai Landing Kit — land, pay, ride">
+  <meta name="twitter:description" content="The first 30 minutes in Shanghai, as pictures. Offline, 3 languages.">
+  <meta name="twitter:image" content="https://jatolazy.github.io/shanghai-landing-kit/og.png">
+
   <!-- WorkBuddy Cloud Service SDK, bundled locally to avoid CDN blocking (e.g. jsDelivr in CN). -->
   <script defer src="vendor/workbuddy-cloud-sdk.js"></script>
   <link rel="manifest" href="manifest.json">
@@ -13,6 +41,18 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <noscript>
+    <div style="max-width:42rem;margin:0 auto;padding:1.5rem 1.1rem;font:17px/1.6 -apple-system,Segoe UI,Roboto,sans-serif">
+      <h1>Land. Pay. Ride.</h1>
+      <p>This guide needs JavaScript. The same facts in plain HTML, for reading and for search engines:</p>
+      <ul>
+        <li><a href="en/">English</a></li>
+        <li><a href="ja/">日本語</a></li>
+        <li><a href="ko/">한국어</a></li>
+      </ul>
+      <p>Not official. Not run by Shanghai Metro, Alipay or WeChat. Fares and hours checked 10 December 2026.</p>
+    </div>
+  </noscript>
   <main class="phone" id="app">
     <header class="topbar">
       <div class="tb-left">
@@ -30,11 +70,13 @@
       </div>
     </header>
     <div class="langbar" id="langBar"></div>
-    <div class="page" id="page" role="main" aria-live="polite"></div>
+    <div class="page" id="page" role="main"></div>
     <nav class="tabbar" id="tabbar" aria-label="Main navigation"></nav>
   </main>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <p class="sr" id="announce" aria-live="polite" role="status"></p>
+  <div class="sheet" id="sheet" hidden></div>
 
   <script src="js/i18n.js"></script>
   <script src="js/config.js"></script>
