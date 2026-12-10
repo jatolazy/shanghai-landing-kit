@@ -13,7 +13,15 @@
 var fs = require("fs");
 var path = require("path");
 
-var BASE = (process.argv[2] || "https://jatolazy.github.io/shanghai-landing-kit").replace(/\/$/, "");
+var RAW_BASE = process.argv[2] || "https://jatolazy.github.io/shanghai-landing-kit";
+var BASE = String(RAW_BASE).trim().replace(/\/+$/, "");
+/* BASE is spliced into canonical, og:url and JSON-LD, so a hostile or fat-fingered
+   argument would land straight in the markup. Only a plain http(s) origin+path
+   with no quotes, angle brackets or whitespace is accepted. */
+if (!/^https?:\/\/[A-Za-z0-9.-]+(?::\d+)?(\/[A-Za-z0-9._~\-\/]*)?$/.test(BASE)) {
+  console.error("build-seo: BASE must be a plain http(s) URL, got: " + JSON.stringify(RAW_BASE));
+  process.exit(1);
+}
 var ROOT = path.resolve(__dirname, "..");
 var CHECKED = "10 December 2026";
 
