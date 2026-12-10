@@ -664,12 +664,22 @@
 
   function boot() {
     try {
-      var saved = localStorage.getItem("slk_lang");
-      if (saved) state.lang = saved;
-      else {
-        var n = (navigator.language || "en").toLowerCase();
-        if (n.indexOf("ja") === 0) state.lang = "ja";
-        else if (n.indexOf("ko") === 0) state.lang = "ko";
+      // 分语种二维码：?lang=ja/ko/en 优先（物料印刷直达对应语种），其次本地记忆，最后浏览器语言。
+      var qlang = null;
+      try {
+        qlang = new URLSearchParams(location.search).get("lang");
+      } catch (e) {}
+      if (qlang && "en ja ko".indexOf(qlang) > -1) {
+        state.lang = qlang;
+        try { localStorage.setItem("slk_lang", qlang); } catch (err) {}
+      } else {
+        var saved = localStorage.getItem("slk_lang");
+        if (saved) state.lang = saved;
+        else {
+          var n = (navigator.language || "en").toLowerCase();
+          if (n.indexOf("ja") === 0) state.lang = "ja";
+          else if (n.indexOf("ko") === 0) state.lang = "ko";
+        }
       }
       var fs = localStorage.getItem("slk_fs");
       if (fs && FS.indexOf(fs) > -1) state.fs = fs;
