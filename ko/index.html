@@ -35,6 +35,10 @@ th, td { text-align: left; padding: .5rem .5rem; border-bottom: 1px solid rgba(1
 thead th { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; opacity: .7; }
 .trust { font-size: .85rem; opacity: .75; margin-top: 2rem; }
 .srcs a, .langs a { color: #1D4ED8; }
+.share { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 2rem 0 0; }
+.share button { font: inherit; font-weight: 600; padding: .6rem 1rem; border-radius: 999px; border: 1px solid #1D4ED8; background: transparent; color: #1D4ED8; cursor: pointer; }
+.share #shc { background: #1D4ED8; color: #fff; }
+.share span { font-size: .88rem; opacity: .8; }
 @media (prefers-color-scheme: dark) { body { background: #0E1117; color: #F2F5F9; } .cta { background: #7AA2FF; color: #0E1117; } .srcs a, .langs a { color: #7AA2FF; } }
   </style>
 </head>
@@ -64,10 +68,27 @@ thead th { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; o
   <p>T1 도착 11번 게이트, T2 25번 게이트. 모두 24시간 운영하며 직원이 안내합니다. 홀 안에서 차를 권하는 사람은 무시하세요.</p>
   <h3>중국 전화번호 없이 알리페이를 쓸 수 있나요?</h3>
   <p>네. 외국 전화번호와 여권 인증으로 등록할 수 있습니다. 위챗페이는 새 계정에 기존 사용자의 스캔이 필요한 경우가 많습니다.</p>
+  <div class="share"><button id="shc" type="button">링크 복사</button><button id="shn" type="button">공유…</button><span id="shm" role="status" aria-live="polite"></span></div>
   <h2>출처</h2>
   <ul class="srcs"><li><a href="https://www.shmetro.com/" rel="noopener">상하이 지하철 — 요금·첫차/막차</a></li><li><a href="https://www.shairport.com/pudong/cxf/index.html" rel="noopener">상하이공항 — 자기부상 시간·요금</a></li><li><a href="https://global.alipay.com/" rel="noopener">알리페이 해외 이용 안내</a></li><li><a href="https://pay.weixin.qq.com/" rel="noopener">위챗페이 — 해외 카드</a></li></ul>
   <p class="trust">비공식 안내입니다. 상하이 지하철·알리페이·위챗 운영이 아닙니다. 요금과 시간은 2026년 12월 10일 확인. 안내판·발매기·앱과 다르면 그것이 맞습니다.</p>
   <nav class="langs">다른 언어: <a href="../en/" hreflang="en">EN</a> · <a href="../ja/" hreflang="ja">JA</a> · <a href="../ko/" hreflang="ko">KO</a></nav>
 </main>
+<script>
+(function(){
+  var u = location.href.split('#')[0];
+  var c = document.getElementById('shc'), n = document.getElementById('shn'), m = document.getElementById('shm');
+  if (!navigator.share) n.hidden = true;
+  c.addEventListener('click', function(){
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(u).then(function(){ m.textContent = "복사했습니다"; },
+        function(){ m.textContent = "주소창에서 복사하세요"; });
+    } else { m.textContent = "주소창에서 복사하세요"; }
+  });
+  n.addEventListener('click', function(){
+    navigator.share({ title: document.title, text: "상하이에 오시나요? 인터넷 연결, 결제, 시내 이동 — 첫 30분을 그림으로. 오프라인에서도 됩니다.", url: u }).catch(function(){});
+  });
+})();
+</script>
 </body>
 </html>
