@@ -110,6 +110,9 @@
   var SIMFB = { 1: "sim.fb1", 2: "sim.fb2", 4: "sim.fb4" };
 
   var FS = ["md", "lg", "xl"];
+  /* Single source of truth for the supported UI languages. Anything read from a
+     query string or localStorage is validated against this, never substring-matched. */
+  var LANGS = ["en", "ja", "ko"];
 
   var state = {
     lang: "en",
@@ -153,9 +156,23 @@
     return e[state.lang] || e.en;
   }
   function esc(s) {
-    return String(s).replace(/[&<>"]/g, function (c) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    /* Single quotes are escaped too: today every attribute uses double quotes,
+       but one future single-quoted attribute would otherwise open an injection. */
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
+  }
+  /* Only http(s) may reach an href. Stops javascript:/data: if a URL ever
+     becomes configurable instead of hard-coded. */
+  function safeUrl(u) {
+    var s = String(u || "").trim();
+    return /^https?:\/\//i.test(s) ? s : "#";
+  }
+  /* maxlength is a UI courtesy, not a guarantee — a script can skip the field
+     entirely, so everything outgoing is clamped here as well. */
+  function clamp(v, max) {
+    var s = String(v == null ? "" : v);
+    return s.length > max ? s.slice(0, max) : s;
   }
   function fare(km) {
     var e = [[4, 3], [8, 4], [12, 5], [16, 6], [23, 7], [30, 8], [40, 9], [50, 10]];
@@ -518,7 +535,7 @@
     return '<div class="card flat" style="margin-top:1.1rem"><p class="card-t">' + esc(t("ride.srcT")) + "</p>" +
       '<p class="card-s">' + esc(t("ride.srcS")) + "</p><ul class=\"srcs\">" +
       links.map(function (l) {
-        return '<li><a href="' + l[0] + '" target="_blank" rel="noopener">' + esc(t(l[1])) + " &#8599;</a></li>";
+        return '<li><a href="' + esc(safeUrl(l[0])) + '" target="_blank" rel="noopener">' + esc(t(l[1])) + " &#8599;</a></li>";
       }).join("") + "</ul></div>" + photoCredits();
   }
 
@@ -702,7 +719,11 @@
     "\u8bf7\u5e26\u6211\u53bb\u8fd9\u4e2a\u5730\u5740"
   ];
 
-  var FB_CATS = ["bug", "fact", "idea", "other"];
+    /* Caps mirror nothing on the server (there is no server of our own), so they
+     exist to keep casual input reasonable and to bound what reaches the table.
+     The value is clamped again at submit time — maxlength alone is bypassable. */
+  var FB_LIMITS = { msg: 800, contact: 120 };
+var FB_CATS = ["bug", "fact", "idea", "other"];
 
   function renderFeedbackForm() {
     var f = state.fb;
@@ -720,13 +741,15 @@
     });
     h += "</div></div>" +
       '<div class="fld"><label for="fbMsg">' + esc(t("fb.msgT")) + "</label>" +
-      '<textarea id="fbMsg" data-fbfield="msg" placeholder="' + esc(t("fb.msgPh")) + '">' + esc(f.msg) + "</textarea></div>" +
+      '<textarea id="fbMsg" data-fbfield="msg" maxlength="' + FB_LIMITS.msg + '" placeholder="' + esc(t("fb.msgPh")) + '">' + esc(f.msg) + "</textarea>" +
+      '<span class="fbcount">' + (f.msg ? String(f.msg).length : 0) + " / " + FB_LIMITS.msg + "</span></div>" +
       '<div class="fld"><label for="fbMail">' + esc(t("fb.contactT")) +
       ' <span class="hint">' + esc(t("fb.contactPh")) + "</span></label>" +
-      '<input type="email" id="fbMail" data-fbfield="contact" autocomplete="email" inputmode="email" value="' + esc(f.contact) + '"></div>' +
+      '<input type="email" id="fbMail" data-fbfield="contact" maxlength="' + FB_LIMITS.contact + '" autocomplete="email" inputmode="email" value="' + esc(f.contact) + '"></div>' +
       '<button class="btn primary block" data-act="fbsend"' + (f.busy ? " disabled" : "") + ">" +
       esc(f.busy ? t("fb.sending") : t("fb.send")) + "</button>" +
-      '<p class="fbnote">' + esc(t("fb.privacy")) + "</p>";
+      '<p class="fbnote">' + esc(t("fb.privacy")) + "</p>" +
+      '<p class="fbnote sm">' + esc(t("fb.privacy2")) + " " + esc(t("fb.privacy3")) + "</p>";
     if (cfg.repoUrl) {
       h += '<a class="ghlk" href="' + esc(cfg.repoUrl) + '/issues/new" target="_blank" rel="noopener">' +
         esc(t("fb.github")) + " &#8599;</a>";
@@ -773,14 +796,18 @@
   function sendFeedback(btn) {
     var f = state.fb;
     if (!navigator.onLine) { toast(t("fb.offline")); return; }
-    var msg = (f.msg || "").trim();
+    /* maxlength keeps honest typing within bounds; a paste or scripted insert
+       does not fire it, so the cap is enforced again here. */
+    if ((f.msg || "").length > FB_LIMITS.msg) { toast(t("fb.tooLong")); return; }
+    var msg = clamp((f.msg || "").trim(), FB_LIMITS.msg);
     if (!msg) { toast(t("fb.empty")); return; }
     f.busy = true;
     var card = document.getElementById("fbCard");
     if (card) card.innerHTML = renderFeedbackForm().replace(/^<section[^>]*>/, "").replace(/<\/section>$/, "");
 
-    var row = { type: f.cat, message: msg, language: state.lang, page: state.tab };
-    if (f.contact) row.contact = f.contact;
+    var row = { type: f.cat, message: msg, language: state.lang, page: clamp(state.tab, 32) };
+    var contact = clamp((f.contact || "").trim(), FB_LIMITS.contact);
+    if (contact) row.contact = contact;
 
     var done = function (ok) {
       if (ok) {
@@ -875,7 +902,7 @@
     return '<div class="card flat" style="margin-top:.9rem"><p class="card-t">' + esc(t("ph.creditT")) + "</p>" +
       '<p class="card-s">' + esc(t("ph.creditS")) + '</p><ul class="srcs">' +
       PHOTO_CREDITS.map(function (c) {
-        return '<li><a href="' + c[0] + '" target="_blank" rel="noopener">' + esc(c[1]) + " \u00b7 " + esc(c[2]) + " &#8599;</a></li>";
+        return '<li><a href="' + esc(safeUrl(c[0])) + '" target="_blank" rel="noopener">' + esc(c[1]) + " \u00b7 " + esc(c[2]) + " &#8599;</a></li>";
       }).join("") + "</ul></div>";
   }
 
@@ -1115,13 +1142,17 @@
       try {
         qlang = new URLSearchParams(location.search).get("lang");
       } catch (e) {}
-      if (qlang && "en ja ko".indexOf(qlang) > -1) {
+      if (qlang && LANGS.indexOf(qlang) > -1) {
         state.lang = qlang;
         try { localStorage.setItem("slk_lang", qlang); } catch (err) {}
       } else {
-        var saved = localStorage.getItem("slk_lang");
-        if (saved) state.lang = saved;
+        /* A stale or hand-typed value must never win: ?lang=e used to pass the
+           old substring check and get persisted, leaving the UI keyless. */
+        var saved = null;
+        try { saved = localStorage.getItem("slk_lang"); } catch (err) {}
+        if (saved && LANGS.indexOf(saved) > -1) state.lang = saved;
         else {
+          try { localStorage.removeItem("slk_lang"); } catch (err) {}
           var n = (navigator.language || "en").toLowerCase();
           if (n.indexOf("ja") === 0) state.lang = "ja";
           else if (n.indexOf("ko") === 0) state.lang = "ko";
