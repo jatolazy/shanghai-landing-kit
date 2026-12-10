@@ -1,0 +1,15 @@
+{
+  "name": "Shanghai Landing Kit — 上海落地通",
+  "short_name": "Shanghai Kit",
+  "description": "An offline guide for foreign visitors: get connected, set up payment, and ride the metro in Shanghai.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#EEF1F5",
+  "theme_color": "#2563EB",
+  "lang": "en",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

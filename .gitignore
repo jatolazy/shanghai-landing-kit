@@ -1,0 +1,16 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# Local dev / servers
+node_modules/
+__pycache__/
+*.log
+
+# Keep this file tracked by default (edit js/config.js to set your email)
+# but ignore common secret files:
+.env
+.env.*
