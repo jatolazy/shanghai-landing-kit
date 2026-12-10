@@ -7,8 +7,8 @@
   <meta name="description" content="A simple offline picture guide for foreign visitors landing in Shanghai: get connected, set up payment, and ride the metro.">
   <title>Shanghai Landing Kit</title>
   <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
-  <!-- WorkBuddy Cloud Service SDK (plain HTML / no build step). @dev channel. -->
-  <script defer src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+  <!-- WorkBuddy Cloud Service SDK, bundled locally to avoid CDN blocking (e.g. jsDelivr in CN). -->
+  <script defer src="vendor/workbuddy-cloud-sdk.js"></script>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
   <link rel="stylesheet" href="css/style.css">
