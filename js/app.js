@@ -519,7 +519,7 @@
       '<p class="card-s">' + esc(t("ride.srcS")) + "</p><ul class=\"srcs\">" +
       links.map(function (l) {
         return '<li><a href="' + l[0] + '" target="_blank" rel="noopener">' + esc(t(l[1])) + " &#8599;</a></li>";
-      }).join("") + "</ul></div>";
+      }).join("") + "</ul></div>" + photoCredits();
   }
 
   function renderRide() {
@@ -591,6 +591,8 @@
           esc(t("w." + k + "t")) + '</span><span class="ws">' + esc(t("w." + k + "s")) + "</span></span></div>";
       });
     }
+    /* The exit-sign photo belongs to the last step, so it sits right after them. */
+    h += photo("exit");
 
     h += taxiBlock();
 
@@ -617,7 +619,7 @@
       '<p class="card-s">' + esc(t("pay.v1s")) + "</p>" +
       '<ol class="steps"><li>' + esc(t("pay.c1")) + "</li>" +
       "<li>" + esc(t("pay.c2")) + "</li>" +
-      "<li>" + esc(t("pay.c3")) + "</li></ol></div>";
+      "<li>" + esc(t("pay.c3")) + "</li></ol>" + photo("gate") + "</div>";
 
     h += '<div class="card"><p class="card-t">' + esc(t("pay.v2")) + '</p><p class="card-s">' + esc(t("pay.v2s")) + "</p>" +
       figAlipay() +
@@ -634,7 +636,7 @@
     h += '<div class="card"><p class="card-t">' + esc(t("pay.v4")) + '</p><p class="card-s">' + esc(t("pay.v4s")) + "</p>" +
       figQr() +
       '<ol class="steps"><li>' + esc(t("pay.k1")) + "</li>" +
-      "<li>" + esc(t("pay.k2")) + "</li></ol></div>";
+      "<li>" + esc(t("pay.k2")) + "</li></ol>" + photo("ticket") + "</div>";
 
     h += '<div class="band plain">' + esc(t("pay.novideo")) + "</div>";
 
@@ -675,6 +677,7 @@
   function renderPractice() {
     var h = "<h1>" + esc(t("practice.title")) + '</h1><p class="sub">' + esc(t("practice.sub")) + "</p>";
     h += '<div id="simBox" style="margin:.9rem 0 1.2rem">' + renderSim() + "</div>";
+    h += '<h2 style="margin-top:1.2rem">' + esc(t("ph.machineT")) + "</h2>" + photo("tvm") + figMachine();
     h += "<h2>" + esc(t("practice.gateT")) + '</h2><p class="sub">' + esc(t("practice.gateS")) + "</p>";
     h += '<div class="gate' + (state.gate ? " tapped" : "") + '" data-act="gate" role="button" tabindex="0" aria-pressed="' + state.gate + '">' +
       '<svg viewBox="0 0 300 130" aria-hidden="true">' +
@@ -687,7 +690,7 @@
       '<text x="50" y="106" text-anchor="middle" font-size="11" fill="var(--text-secondary)">' + esc(t("practice.tap")) + '</text>' +
       "</svg></div>" +
       '<p class="cap">' + esc(state.gate ? t("practice.outCap") : t("practice.tapCap")) + "</p>";
-    return h + facts();
+    return h + photoCredits() + facts();
   }
 
   var PHRASES = [
@@ -845,6 +848,35 @@
     if (!el) return;
     el.textContent = "";
     setTimeout(function () { el.textContent = msg; }, 60);
+  }
+
+  /* ---------- real photos ----------
+     Source: Wikimedia Commons, licence and author in PHOTO_CREDITS. Cropped and
+     resized to 800 px. The vector figures stay: a photo tells you what it looks
+     like, the figure tells you where to tap. */
+  var PHOTOS = {
+    tvm:    { src: "photos/tvm.jpg", cap: "ph.tvm", w: 800, h: 600 },
+    gate:   { src: "photos/gate.jpg", cap: "ph.gate", w: 800, h: 600 },
+    ticket: { src: "photos/ticket.jpg", cap: "ph.ticket", w: 800, h: 511 },
+    exit:   { src: "photos/gate-open.jpg", cap: "ph.exit", w: 800, h: 600 }
+  };
+  var PHOTO_CREDITS = [
+    ["https://commons.wikimedia.org/wiki/File:New_TVM_at_Shanghai_Metro_Qufu_Rd._Station_in_China_20260628.jpg", "4084470 0.smil", "CC BY 4.0"],
+    ["https://commons.wikimedia.org/wiki/File:Ticket_Gate_at_Shanghai_Metro_Hongbaoshi_Rd._Metro_Station_20260510.jpg", "4084470 0.smil", "CC BY 4.0"],
+    ["https://commons.wikimedia.org/wiki/File:Exit_gates_at_Nenjiang_Road_station-20260711.jpg", "Shwangtianyuan", "CC BY-SA 4.0"],
+    ["https://commons.wikimedia.org/wiki/File:Shanghai_Metro_Single_Journey_Ticket_with_QR_code-20260812.jpg", "Shwangtianyuan", "CC BY-SA 4.0"]
+  ];
+  function photo(k) {
+    var p = PHOTOS[k];
+    return '<figure class="ph"><img src="' + p.src + '" alt="" width="' + p.w + '" height="' + p.h + '" loading="lazy">' +
+      "<figcaption>" + esc(t(p.cap)) + "</figcaption></figure>";
+  }
+  function photoCredits() {
+    return '<div class="card flat" style="margin-top:.9rem"><p class="card-t">' + esc(t("ph.creditT")) + "</p>" +
+      '<p class="card-s">' + esc(t("ph.creditS")) + '</p><ul class="srcs">' +
+      PHOTO_CREDITS.map(function (c) {
+        return '<li><a href="' + c[0] + '" target="_blank" rel="noopener">' + esc(c[1]) + " \u00b7 " + esc(c[2]) + " &#8599;</a></li>";
+      }).join("") + "</ul></div>";
   }
 
   /* ---------- share ---------- */
