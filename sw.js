@@ -1,4 +1,4 @@
-var CACHE = "slk-v50";
+var CACHE = "slk-v51";
 /* The version number is derived from CACHE so bump.js (which updates CACHE and
    the index.html ?v= tags together) keeps this file in sync automatically. */
 var VER = (CACHE.match(/v(\d+)/) || [])[1] || "";
@@ -22,6 +22,7 @@ var ASSETS = [
   "./icons/icon-180.png",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
+  "./icons/icon-512-maskable.png",
   "./og.png",
   "./photos/tvm.jpg",
   "./photos/gate.jpg",
