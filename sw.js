@@ -1,4 +1,4 @@
-var CACHE = "slk-v46";
+var CACHE = "slk-v47";
 var ASSETS = [
   "./",
   "./index.html",
@@ -38,15 +38,34 @@ function usable(res) {
   return res && res.status !== 403 && res.status !== 404 && res.status < 500;
 }
 
+/* index.html requests scripts with a ?v=NN cache-buster, but ASSETS are
+   precached without it. caches.match() does NOT ignore the query by default,
+   so a cold offline start (no HTTP disk cache) would miss the precached copy
+   and blank the page. ignoreSearch makes the ?v= request hit the plain key. */
 function fromCache(req) {
-  return caches.match(req).then(function (cached) {
+  return caches.match(req, { ignoreSearch: true }).then(function (cached) {
     return cached || (req.mode === "navigate" ? caches.match("./index.html") : undefined);
   });
 }
 
+/* Airport / hotel Wi-Fi often connects but stalls. A bare fetch() in
+   respondWith() can hang indefinitely and keep the cached copy unused, so
+   race it against a short timeout and fall back to cache when it fires. */
+var NET_TIMEOUT = 2500;
+function withTimeout(promise, ms) {
+  return new Promise(function (resolve) {
+    var done = false;
+    var timer = setTimeout(function () { if (!done) resolve(null); }, ms);
+    promise.then(function (v) { if (!done) { done = true; clearTimeout(timer); resolve(v); } },
+                 function (e) { if (!done) { done = true; clearTimeout(timer); resolve({ __netError: e }); } });
+  });
+}
+
 function networkFirst(e) {
-  return fetch(e.request).then(function (res) {
-    if (res && res.status === 200) {
+  return withTimeout(fetch(e.request), NET_TIMEOUT).then(function (res) {
+    if (res && res.__netError) return fromCache(e.request);
+    if (!res) return fromCache(e.request);
+    if (res.status === 200) {
       var copy = res.clone();
       caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
     }
@@ -54,8 +73,6 @@ function networkFirst(e) {
       return fromCache(e.request).then(function (cached) { return cached || res; });
     }
     return res;
-  }).catch(function () {
-    return fromCache(e.request);
   });
 }
 
@@ -69,7 +86,7 @@ self.addEventListener("fetch", function (e) {
     return;
   }
   e.respondWith(
-    caches.match(e.request).then(function (cached) {
+    caches.match(e.request, { ignoreSearch: true }).then(function (cached) {
       if (cached) return cached;
       /* Only same-origin replies are cached: a third-party 200 would otherwise
          land in our cache under a foreign URL. */
