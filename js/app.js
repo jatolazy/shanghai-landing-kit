@@ -528,16 +528,23 @@
     });
 
     if (apt === "pvg") {
-      list.push({
-        /* 40 min is maglev + Line 2 to People's Square; an off-Line-2
-           destination needs one more ride, so the comparison stays honest. */
-        k: "ride.maglev", ic: "maglev", time: 40 + (via ? 12 : 0),
-        price: "\u00a550" + (p ? " + \u00a5" + f : ""),
-        /* Maglev lands at Longyang Road, so a Line 2 destination needs one
-           change and anything off Line 2 needs two. */
-        meta: via ? "ride.mm2" : "ride.mm", bag: "bag.maglev", note: "",
-        st: svcState(S.maglev, now), last: S.maglev[1]
-      });
+      /* The maglev ends at Longyang Road, on the Pudong side. Offering it to
+         Hongqiao means crossing the whole city on Line 2 afterwards — the
+         metro alone takes 69 min, so a 40-min "fastest" card was fiction.
+         Same rule the Airport Link already follows in the other direction. */
+      var maglevHelps = !p || p.id !== "hqr";
+      if (maglevHelps) {
+        list.push({
+          /* 40 min is maglev + Line 2 to People's Square; an off-Line-2
+             destination needs one more ride, so the comparison stays honest. */
+          k: "ride.maglev", ic: "maglev", time: 40 + (via ? 12 : 0),
+          price: "\u00a550" + (p ? " + \u00a5" + f : ""),
+          /* Maglev lands at Longyang Road, so a Line 2 destination needs one
+             change and anything off Line 2 needs two. */
+          meta: via ? "ride.mm2" : "ride.mm", bag: "bag.maglev", note: "",
+          st: svcState(S.maglev, now), last: S.maglev[1]
+        });
+      }
       /* The Airport Link only reaches Hongqiao. Listing it for People's
          Square was a lie the first version told. */
       if (p && p.id === "hqr") {
@@ -558,7 +565,10 @@
     var rec = "ride.line2";
     if (apt === "pvg" && p && p.id === "hqr" && svcState(S.link, now) !== "shut") rec = "ride.link";
     if (svcState(S.metro, now) === "shut") {
-      if (apt === "pvg" && svcState(S.maglev, now) !== "shut") rec = "ride.maglev";
+      /* Only recommend a mode that is actually on the list: the maglev card is
+         never rendered for Hongqiao, so pointing at it would highlight nothing. */
+      if (apt === "pvg" && p && p.id === "hqr" && svcState(S.link, now) !== "shut") rec = "ride.link";
+      else if (apt === "pvg" && (!p || p.id !== "hqr") && svcState(S.maglev, now) !== "shut") rec = "ride.maglev";
       else rec = "ride.taxi";
     }
     list.forEach(function (o) {
