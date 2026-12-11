@@ -1440,9 +1440,15 @@ var FB_CATS = ["bug", "fact", "idea", "other"];
     }
   }
 
-  function render() {
+  /* Replacing #page's children drops the scroll container back to the top.
+     That is only wanted when the reader asks for a different screen (tab,
+     back button), so resetting has to be requested explicitly: everything
+     else — a mode switch, an opened trap, a ticked item — must leave the
+     reader exactly where they were. */
+  function render(resetTop) {
     var map = { home: renderHome, ride: renderRide, pay: renderPay, practice: renderPractice, help: renderHelp };
     var pg = document.getElementById("page");
+    var keep = resetTop || !pg ? 0 : pg.scrollTop;
     pg.innerHTML = map[state.tab]();
     document.documentElement.lang = state.lang;
     document.title = t("brand.title");
@@ -1463,7 +1469,7 @@ var FB_CATS = ["bug", "fact", "idea", "other"];
     lb.innerHTML = [["en", "English"], ["ja", "\u65e5\u672c\u8a9e"], ["ko", "\ud55c\uad6d\uc5b4"], ["zh", "\u4e2d\u6587"]].map(function (l) {
       return '<button class="langchip' + (state.lang === l[0] ? " on" : "") + '" data-act="lang" data-v="' + l[0] + '" lang="' + l[0] + '" aria-pressed="' + (state.lang === l[0]) + '">' + l[1] + "</button>";
     }).join("");
-    if (pg) pg.scrollTop = 0;
+    if (pg) pg.scrollTop = keep;
   }
 
   /* A phone left in the arrivals hall must not keep showing a green "still
@@ -1484,7 +1490,7 @@ var FB_CATS = ["bug", "fact", "idea", "other"];
     state.tab = k;
     if (k === "practice") track("practice_open");
     if (k === "help") track("help_open");
-    render();
+    render(true);
     announce(t("nav." + k));
     var h1 = document.querySelector("#page h1");
     if (h1) { h1.setAttribute("tabindex", "-1"); h1.focus({ preventScroll: true }); }
@@ -1549,7 +1555,22 @@ var FB_CATS = ["bug", "fact", "idea", "other"];
     else if (act === "sharecard") { makeShareCard(); }
     else if (act === "sheet") { openSheet(v); }
     else if (act === "sheetclose") { closeSheet(); }
-    else if (act === "trap") { state.openTrap[v] = !state.openTrap[v]; render(); }
+    /* The traps sit at the very bottom of a long page: redrawing the whole
+       tab to open one of them threw the reader back to the top and dumped
+       keyboard focus on <body>. The accordion is self-contained, so flip it
+       in place — scroll position and focus both survive. */
+    else if (act === "trap") {
+      var trapOpen = !state.openTrap[v];
+      state.openTrap[v] = trapOpen;
+      var acc = el.parentNode && el.parentNode.className.indexOf("acc") === 0 ? el.parentNode : null;
+      if (acc) {
+        acc.className = "acc" + (trapOpen ? " open" : "");
+        el.setAttribute("aria-expanded", trapOpen ? "true" : "false");
+        if (el.lastChild) el.lastChild.textContent = trapOpen ? "\u2212" : "+";
+      } else {
+        render();
+      }
+    }
     else if (act === "gate") { state.gate = !state.gate; render(); }
     else if (act === "toast") { toast(v); }
     else if (act === "fbcat") {
