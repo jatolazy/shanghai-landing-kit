@@ -54,7 +54,13 @@ window.I18N = {
   "ride.link":     { en: "Airport Link", ja: "空港連絡線", ko: "공항 연결선" },
   "ride.taxi":     { en: "Taxi", ja: "タクシー", ko: "택시" },
   "ride.m2":       { en: "no line change \u00b7 cheapest", ja: "路線乗換なし・最安", ko: "노선 환승 없음 · 최저가" },
+  /* {a} the line you start on, {st} interchange station, {ln} line to change
+     to. Most of the twelve destinations are off Line 2, so claiming "no line
+     change" was wrong. */
+  "ride.via":      { en: "Line {a} \u2192 change at {st} to Line {ln}", ja: "{a}号線 \u2192 {st}で{ln}号線に乗り換え", ko: "{a}호선 \u2192 {st}에서 {ln}호선 환승" },
+  "ride.metro":    { en: "Metro", ja: "地下鉄", ko: "지하철" },
   "ride.mm":       { en: "fastest, one transfer", ja: "最速・乗換1回", ko: "최속·환승 1회" },
+  "ride.mm2":      { en: "fastest, two changes", ja: "最速・乗換2回", ko: "최속·환승 2회" },
   "ride.ml":       { en: "to Hongqiao only", ja: "虹橋行きのみ", ko: "훙차오행만" },
   "ride.mt":       { en: "door to door, 24h", ja: "ドアtoドア・24時間", ko: "도어투도어·24시간" },
 
