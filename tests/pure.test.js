@@ -86,3 +86,66 @@ test("facts: checked date and pass prices are single-valued", function () {
   assert.equal(F.maglev.single, 50);
   assert.equal(F.maglev.withBoardingPass, 40);
 });
+
+
+test("routes: every airport has a fact for all 12 destinations", function () {
+  var ids = ["psq", "njr", "bund", "ljz", "yuyuan", "xtd", "jat", "xjh", "dsn", "hqr", "shr", "zjh"];
+  ["pvg", "sha"].forEach(function (apt) {
+    ids.forEach(function (id) {
+      var r = F.route(apt, id);
+      assert.ok(r, apt + "/" + id + " missing");
+      assert.ok(r.min > 0 && r.km > 0, apt + "/" + id + " has no time or distance");
+      assert.equal(typeof r.first, "string");
+    });
+  });
+});
+
+test("routes: Hongqiao reaches Yu Garden and Xintiandi on Line 10 directly", function () {
+  ["yuyuan", "xtd"].forEach(function (id) {
+    assert.equal(F.route("sha", id).first, "10");
+    assert.equal(F.route("sha", id).via, undefined);
+    assert.equal(F.route("pvg", id).via.ln, "10");
+    assert.equal(F.route("pvg", id).first, "2");
+  });
+});
+
+test("routes: the maglev is not offered where it overshoots the stop", function () {
+  ["hqr", "zjh", "dsn"].forEach(function (id) {
+    assert.equal(F.route("pvg", id).maglev, false, id);
+  });
+  assert.ok(F.route("pvg", "psq").maglevMin < F.route("pvg", "psq").min);
+});
+
+test("routes: Airport Link is only used where it really gets you closer", function () {
+  assert.equal(F.route("pvg", "hqr").link.price, "¥26 + ¥3");
+  assert.equal(F.route("pvg", "dsn").link.min, 18);
+  assert.equal(F.route("sha", "hqr").link, undefined);
+  assert.equal(F.route("sha", "psq").link, undefined);
+});
+
+test("routes: comparable direct routes take longer as the distance grows", function () {
+  ["pvg", "sha"].forEach(function (apt) {
+    var direct = Object.keys(F.routes[apt]).filter(function (id) {
+      var r = F.routes[apt][id];
+      return r.first === "2" && !r.via && !r.link;
+    }).sort(function (a, b) { return F.routes[apt][a].km - F.routes[apt][b].km; });
+    for (var i = 1; i < direct.length; i++) {
+      var prev = F.routes[apt][direct[i - 1]], cur = F.routes[apt][direct[i]];
+      assert.ok(cur.min >= prev.min, apt + " " + direct[i] + " must not be faster than " + direct[i - 1]);
+    }
+  });
+});
+
+test("taxi estimate: a two-kilometre hop is not a 30-minute ride", function () {
+  var shortHop = F.taxiEstimate("sha", 2);
+  var crossCity = F.taxiEstimate("pvg", 58);
+  assert.ok(shortHop.min < 20);
+  assert.ok(shortHop.low >= 16 && shortHop.high < 40);
+  assert.ok(crossCity.min > shortHop.min);
+  assert.ok(crossCity.high > crossCity.low);
+});
+
+test("night window is stored across midnight, not as 1770 minutes", function () {
+  assert.deepEqual(F.svc.pvg.night, [1380, 330]);
+  assert.equal(F.svcState(F.svc.pvg.night, 100), "open");
+});
