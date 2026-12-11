@@ -306,32 +306,83 @@ ok("版本号一条命令可升（bump.js）", fs.existsSync("scripts/bump.js") 
 ok("纯函数单测存在", fs.existsSync("tests/pure.test.js"));
 ok("中文只做界面，不进 sitemap", !/\/zh\//.test(read("sitemap.xml")));
 
-/* -- 目的地换乘：不在 2 号线上的站不能再说“不用换乘” ------------------- */
-/* One PLACES entry per line, so scan line by line: a character window would
-   credit a Line 2 stop with the next entry's via field. */
-var noVia = [], viaPlace = [];
-app.split("\n").forEach(function (line) {
-  var pm = /\{ id: "([a-z]+)"[^\n]*?lines: "([^"]+)"/.exec(line);
-  if (!pm) return;
-  var onL2 = /(^|\D)2(\D|$)/.test(pm[2]);
-  var hasVia = line.indexOf("via:") > -1;
-  if (hasVia) viaPlace.push(pm[1]);
-  if (!onL2 && !hasVia) noVia.push(pm[1]);
+/* -- v51 路线事实表：结构、合理性与文案回归 ------------------------------ */
+var PLACE_IDS = ["psq", "njr", "bund", "ljz", "yuyuan", "xtd", "jat", "xjh", "dsn", "hqr", "shr", "zjh"];
+var routeGaps = [];
+["pvg", "sha"].forEach(function (apt) {
+  PLACE_IDS.forEach(function (id) {
+    var r = FJ.route(apt, id);
+    if (!r || !(r.min > 0) || !(r.km > 0) || !r.first) routeGaps.push(apt + "/" + id);
+  });
 });
-ok("非 2 号线目的地都带换乘方案 (" + (12 - noVia.length) + "/12)", noVia.length === 0, "缺: " + noVia.join(", "));
-ok("换乘方案覆盖 5 个站 (" + viaPlace.length + " 个)", viaPlace.length === 5, viaPlace.join(", "));
-/* Z still points at the zh overlay: section [5] replaces global.window, so
-   reading window.I18N_ZH here would blow up. */
-ok("换乘文案带 {a}/{st}/{ln} 三个占位", ["en", "ja", "ko"].every(function (l) {
-  var v = I["ride.via"][l] || "";
-  return v.indexOf("{a}") > -1 && v.indexOf("{st}") > -1 && v.indexOf("{ln}") > -1;
-}) && ["{a}", "{st}", "{ln}"].every(function (t) { return (Z["ride.via"] || "").indexOf(t) > -1; }));
-ok("卡片渲染时传入占位变量", /t\(o\.meta, o\.metaVars\)/.test(app));
-ok("需要换乘时不再渲染 ride.m2 的“不用换乘”", /meta: via \? "ride\.via" : "ride\.m2"/.test(app));
-/* Transport cards must only appear where that mode can actually get you there:
-   the maglev ends at Longyang Road, the Airport Link ends at Hongqiao. */
-ok("磁浮不给虹桥（磁浮终点在龙阳路）", /var maglevHelps = !p \|\| p\.id !== "hqr"/.test(app));
-ok("推荐项只在列表里选（不会高亮没渲染的卡）", /p\.id !== "hqr"\) && svcState\(S\.maglev/.test(app));
+ok("路线事实覆盖 12 目的地 × 2 机场 (24 组)", routeGaps.length === 0, routeGaps.join(", "));
+ok("虹桥→豫园/新天地是 10 号线直达，不绕人民广场",
+  FJ.route("sha", "yuyuan").first === "10" && !FJ.route("sha", "yuyuan").via &&
+  FJ.route("sha", "xtd").first === "10" && !FJ.route("sha", "xtd").via);
+ok("浦东→豫园/新天地仍在南京东路换 10 号线",
+  FJ.route("pvg", "yuyuan").via.ln === "10" && FJ.route("pvg", "xtd").via.ln === "10");
+ok("虹桥→虹桥火车站只有 2 公里、个位数分钟",
+  FJ.route("sha", "hqr").km === 2 && FJ.route("sha", "hqr").min < 15);
+ok("浦东→虹桥火车站不再被算成 69 分钟", FJ.route("pvg", "hqr").min > 70);
+ok("迪士尼按实际路线计价，不再用 30 公里", FJ.route("pvg", "dsn").km >= 70);
+["hqr", "zjh", "dsn"].forEach(function (id) {
+  ok("磁浮不推荐给 " + id + "（终点在龙阳路）", FJ.route("pvg", id).maglev === false);
+});
+ok("机场联络线只在虹桥站/度假区出现",
+  !!FJ.route("pvg", "hqr").link && !!FJ.route("pvg", "dsn").link && !!FJ.route("sha", "dsn").link &&
+  !FJ.route("sha", "hqr").link && !FJ.route("pvg", "psq").link);
+ok("机场联络线到虹桥站明写二次购票", FJ.route("pvg", "hqr").link.price === "¥26 + ¥3");
+ok("出租车按里程：虹桥 2 公里不是 30 分钟 ¥80",
+  FJ.taxiEstimate("sha", 2).min < 20 && FJ.taxiEstimate("sha", 2).high < 40);
+ok("夜间窗口用跨午夜写法 [1380,330]", FJ.svc.pvg.night[0] === 1380 && FJ.svc.pvg.night[1] === 330);
+ok("虹桥地铁窗口不再是 22:31 的 10 号线单线时刻",
+  FJ.svc.sha.metro[1] >= 1400 && FJ.hhmm(FJ.svc.sha.metro[1]).length === 5);
+
+/* 同类路线（同机场、同首段、同样换乘次数）用时应随里程单调不减 */
+var monoBad = [];
+["pvg", "sha"].forEach(function (apt) {
+  ["2", "10"].forEach(function (line) {
+    var group = PLACE_IDS.filter(function (id) {
+      var r = FJ.route(apt, id);
+      return r.first === line && !r.via && !r.link;
+    }).sort(function (a, b) { return FJ.route(apt, a).km - FJ.route(apt, b).km; });
+    for (var i = 1; i < group.length; i++) {
+      if (FJ.route(apt, group[i]).min < FJ.route(apt, group[i - 1]).min) monoBad.push(apt + " " + group[i]);
+    }
+  });
+});
+ok("同类路线时间随里程单调（不出现越远越快）", monoBad.length === 0, monoBad.join(", "));
+
+/* 模板占位符与渲染接线 */
+ok("双换乘模板带 {st2}/{ln2}", ["{a}", "{st}", "{ln}", "{st2}", "{ln2}"].every(function (t) {
+  return I["ride.via2"].en.indexOf(t) > -1 && (Z["ride.via2"] || "").indexOf(t) > -1;
+}));
+ok("t() 逐个替换五个占位符", /s\.replace\("\{st2\}", vars\.st2\)/.test(app));
+ok("卡片渲染传入占位变量", /t\(o\.meta, o\.metaVars\)/.test(app));
+ok("推荐按 mode 而非文案 key 比较", /o\.rec = o\.mode === recMode/.test(app));
+ok("机场联络线可用时优先推荐", /var recMode = linkOpen \? "link"/.test(app));
+ok("服务行与模式按钮按目的地取线路名", /svcRow\(metroLabel\(rt\)/.test(app) && /: metroLabel\(rt\)/.test(app));
+
+/* A4/A5/A9：出发方向文案不许再教浦东乘客在广兰路下车 */
+ok("浦东出发文案不再说广兰路要下车",
+  !/get off there|get off and wait|降りて同じ|내려서/.test(I["w.m4s"].en + I["ride.platPvg"].en) &&
+  !/就在那儿下车|在那里下车|下车等下一班/.test(Z["w.m4s"] + Z["ride.platPvg"]));
+ok("虹桥方向卡写出具体终点站", /浦东1号2号航站楼/.test(Z["ride.platSha"]) && /新江湾城/.test(Z["ride.platSha"]));
+ok("深夜横幅分机场两版", /ride\.nightPvg/.test(app) && /ride\.nightSha/.test(app));
+ok("磁浮优惠写明两种渠道，不删交通卡", /transport card/i.test(I["w.g2s"].en) && /交通卡/.test(Z["w.g2s"]));
+ok("2 号线颜色改成绿色", /green/.test(I["sim.h1"].en) && /绿/.test(Z["sim.h1"]));
+ok("模拟器补韩国语且去掉售票机没有的模式",
+  /\\ud55c\\uad6d\\uc5b4/.test(app) && !/\["Maglev", "sim\.h2"/.test(app));
+ok("更新记录区分事实与程序改动", /kind: "fact"/.test(read("js/changelog.js")) && /log\.facts/.test(app));
+
+/* A11/A12/C1-C5 */
+ok("首末班状态每分钟刷新且回到前台重算", /setInterval\(refreshRide, 60000\)/.test(app) && /visibilitychange/.test(app));
+ok("Wake Lock 回前台重申请", /if \(sh && !sh\.hidden\) acquireWake\(\)/.test(app));
+ok("地址输入是草稿，显式提交才生效", /state\.addrDraft = el\.value/.test(app) && /getAttribute\("data-field"\) === "addr"/.test(app));
+ok("清单按钮的可访问名带步骤名", /t\("home\.tick"\) \+ " · " \+ t\(s\.k\)/.test(app));
+ok("分享卡对中日文按字符折行", /var cjk = /.test(app) && /units = cjk \? s\.split\(""\)/.test(app));
+ok("未知域名不打印别人的二维码", /return "";\n  \}/.test(app) && /qrSrc\(\) \?/.test(app));
+ok("maskable 图标有独立安全区文件", fs.existsSync("icons/icon-512-maskable.png") && /icon-512-maskable\.png/.test(read("manifest.json")));
 
 console.log("\n" + (fail === 0 ? "全部通过" : "有失败项") + ": " + pass + " passed, " + fail + " failed, " + warn + " warning");
 process.exit(fail ? 1 : 0);
