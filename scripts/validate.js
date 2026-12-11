@@ -31,12 +31,14 @@ function read(f) { return fs.readFileSync(f, "utf8"); }
 console.log("项目目录: " + DIR + "\n");
 
 console.log("[1] 语法");
-["js/i18n.js", "js/config.js", "js/app.js", "sw.js"].forEach(function (f) {
+["js/i18n.js", "js/i18n.zh.js", "js/facts.js", "js/changelog.js", "js/config.js", "js/app.js", "sw.js"].forEach(function (f) {
   if (!fs.existsSync(f)) { ok("exists " + f, false); return; }
   try { new Function(read(f)); ok("syntax " + f, true); }
   catch (e) { ok("syntax " + f, false, e.message); }
 });
 
+/* Read the render layer once: later sections assert against it too. */
+var app = read("js/app.js");
 console.log("\n[2] i18n 完整性");
 global.window = {};
 eval(read("js/i18n.js"));
@@ -57,8 +59,28 @@ ok("日语不是英文复制 (" + jaBad.length + " 条相同)", jaBad.length ===
 var koBad = keys.filter(function (k) { return I[k] && isSentenceLike(I[k].en) && I[k].ko === I[k].en; });
 ok("韩语不是英文复制 (" + koBad.length + " 条相同)", koBad.length === 0, koBad.slice(0, 8).join(", "));
 
+/* Chinese ships as an overlay (js/i18n.zh.js). A key that exists in i18n.js but
+   not there silently falls back to English, which reads as a half-translated
+   screen — so the key sets must match exactly, both directions. */
+eval(read("js/i18n.zh.js"));
+var Z = global.window.I18N_ZH || {};
+var zKeys = Object.keys(Z);
+ok("中文 overlay 键数一致 (" + zKeys.length + "/" + keys.length + ")",
+  zKeys.length === keys.length && keys.every(function (k) { return Z[k]; }),
+  "缺: " + keys.filter(function (k) { return !Z[k]; }).slice(0, 8).join(", "));
+ok("中文 overlay 无多余键", zKeys.every(function (k) { return !!I[k]; }),
+  zKeys.filter(function (k) { return !I[k]; }).slice(0, 8).join(", "));
+ok("中文 overlay 无空值", zKeys.every(function (k) { return String(Z[k] || "").trim().length > 0; }));
+/* A "Chinese" string with no CJK character at all means the entry was left as
+   English (or is a brand name / number, which is fine). */
+var zNoCjk = zKeys.filter(function (k) {
+  return /[A-Za-z]{3,}/.test(Z[k]) && !/[\u4e00-\u9fa5]/.test(Z[k]) && isSentenceLike(Z[k]);
+});
+ok("中文 overlay 每条确有中文 (" + zNoCjk.length + " 条可疑)", zNoCjk.length === 0, zNoCjk.slice(0, 8).join(", "));
+ok("中文选项在 LANGS 白名单里", /LANGS\s*=\s*\[[^\]]*"zh"[^\]]*\]/.test(app));
+ok("中文走 t() 的 overlay 分支", /window\.I18N_ZH\[k\]/.test(app));
+
 console.log("\n[3] 渲染层没有硬编码文案");
-var app = read("js/app.js");
 var refs = [];
 var re = /\bt\(\s*"([^"]+)"\s*\)/g, m;
 while ((m = re.exec(app))) refs.push(m[1]);
@@ -82,7 +104,7 @@ ok("有 CACHE 版本号 (" + (vm ? vm[1] : "无") + ")", !!vm);
 ok("CACHE 版本在 v30 以上", vm && parseInt(vm[1].replace(/\D/g, ""), 10) >= 30, vm ? vm[1] : "");
 ok("cache-first 兜底 index.html", /caches\.match\(\s*["']\.\/index\.html["']/.test(sw));
 ok("关键文件走 network-first", /networkFirst|isLiveConfig|isLive/.test(sw));
-["index.html", "css/style.css", "js/i18n.js", "js/config.js", "js/app.js", "manifest.json", "icons/icon.svg"].forEach(function (f) {
+["index.html", "css/style.css", "js/facts.js", "js/i18n.js", "js/i18n.zh.js", "js/changelog.js", "js/config.js", "js/app.js", "manifest.json", "icons/icon.svg"].forEach(function (f) {
   ok("ASSETS 含 " + f, sw.indexOf(f) > -1);
 });
 
@@ -216,8 +238,73 @@ ok("来源外链有触控 padding", /\.srcs\s+a\s*\{[^}]*padding-block:\s*\.35re
 ok("仓库内有 scripts/validate.js", fs.existsSync("scripts/validate.js"));
 ok("仓库内有 CI workflow", fs.existsSync(".github/workflows/ci.yml"));
 var seo = read("scripts/build-seo.js");
-ok("build-seo 日期单一来源（CHECKED_ISO）", /CHECKED_ISO\s*=\s*"\d{4}-\d{2}-\d{2}"/.test(seo) && /<lastmod>" \+ CHECKED_ISO \+/.test(seo));
+ok("build-seo 日期从 facts.js 派生", /CHECKED_ISO\s*=\s*F\.checkedISO/.test(seo) && /<lastmod>" \+ CHECKED_ISO \+/.test(seo));
+ok("facts.js 持有唯一日期（checkedISO）", /var checkedISO\s*=\s*"\d{4}-\d{2}-\d{2}"/.test(read("js/facts.js")));
+ok("i18n 日期文案从 FACTS 插值", /__F\.checkedLocal\.en/.test(read("js/i18n.js")) && /__Z\.zh/.test(read("js/i18n.zh.js")));
 ok("模拟器选项英文为刻意保留（不误判为漏翻）", /SIM\b/.test(app) && /Metro Line 2/.test(app));
+
+console.log("\n[10] v48 能力与安全回归（单一事实源 / CSP / SWR / 埋点 / 中文）");
+/* -- 单一事实源：facts.js 权威，app.js 的兜底副本必须与它逐字等价 ---------- */
+var FJ = require(path.resolve("js/facts.js"));
+ok("app.js 从 window.FACTS 取值", /var F = window\.FACTS/.test(app));
+var fareFb = (app.match(/var e = (\[\[[\d,\s\[\]]+\]\])/) || [])[1];
+var fareOk = false;
+try { fareOk = JSON.stringify(JSON.parse(fareFb)) === JSON.stringify(FJ.fareBands); } catch (e) {}
+ok("app.js 票价兜底表 = facts.fareBands", fareOk, fareFb || "未找到兜底表");
+var svcFb = (app.match(/pvg:\s*\{\s*metro:\s*\[([\d,\s]+)\]/) || [])[1];
+ok("app.js 首末班兜底 = facts.svc.pvg.metro", svcFb && svcFb.replace(/\s/g, "") === FJ.svc.pvg.metro.join(","), svcFb || "未找到");
+ok("facts 跨午夜窗口判定正确（left = b - t）", FJ.svcState([1380, 1770], 1400) !== "shut");
+ok("facts.fare 边界：4km/23km/50km/60km",
+  FJ.fare(4) === 3 && FJ.fare(23) === 7 && FJ.fare(50) === 10 && FJ.fare(60) === 11,
+  [FJ.fare(4), FJ.fare(23), FJ.fare(50), FJ.fare(60)].join(","));
+ok("facts 一日票/三日票 = 24/60", FJ.pass.day === 24 && FJ.pass.threeDay === 60);
+ok("facts 磁浮 50/80/40、联络线 26", FJ.maglev.single === 50 && FJ.maglev.ret === 80 && FJ.maglev.withBoardingPass === 40 && FJ.link.fare === 26);
+
+/* -- CSP：脚本只跑本地文件，不能有内联逃生口 ----------------------------- */
+var csp = (html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/) || [])[1] || "";
+ok("index.html 有 CSP", !!csp);
+ok("CSP script-src 只放 self 且无 unsafe-inline",
+  /script-src 'self'/.test(csp) && !/script-src[^;]*unsafe-inline/.test(csp));
+ok("CSP 禁 object-src / 锁 base-uri", /object-src 'none'/.test(csp) && /base-uri 'self'/.test(csp));
+ok("CSP connect-src 覆盖云写入端点", csp.indexOf("shanghai-landing-kit.app.workbuddy.host") > -1);
+ok("CSP form-action 只放 self + formsubmit", /form-action 'self'/.test(csp) && csp.indexOf("formsubmit.co") > -1);
+
+/* -- SWR：版本号即失效信号，绝不能 ignoreSearch 到旧内容 ------------------ */
+var swrBody = (sw.match(/function staleWhileRevalidate[\s\S]*?\n\}/) || [""])[0];
+ok("SWR 不做 ignoreSearch", swrBody.length > 0 && swrBody.indexOf("ignoreSearch") === -1);
+ok("ASSETS 用带 ?v= 的 URL 预缓存", /function vp\(p\)/.test(sw) && /vp\("\.\/js\/app\.js"\)/.test(sw));
+ok("中文包进预缓存列表", /vp\("\.\/js\/i18n\.zh\.js"\)/.test(sw));
+
+/* -- 埋点：四个白名单事件，无 PII，失败静默 ------------------------------ */
+ok("埋点写入 events 表", /from\("events"\)\.insert/.test(app));
+[ "practice_open", "practice_done", "help_open", "sheet_open" ].forEach(function (ev) {
+  ok("埋点事件 " + ev, app.indexOf('track("' + ev + '")') > -1);
+});
+ok("埋点只有白名单事件（track 调用 ≤5 处）", (app.match(/\btrack\("/g) || []).length <= 5);
+ok("会话 ID 只存 sessionStorage", /sessionStorage\.getItem\("slk_sid"\)/.test(app));
+ok("埋点不夹带留言/邮箱", !/from\("events"\)[\s\S]{0,140}(contact|message|\bmsg\b|email)/.test(app));
+ok("埋点失败静默不打断用户", /from\("events"\)[\s\S]{0,200}\.catch\(function \(\) \{\}\)/.test(app));
+
+/* -- 焦点与屏幕常亮 ------------------------------------------------------ */
+ok("弹层把背景设 inert", /setAttribute\("inert"/.test(app));
+ok("关闭弹层恢复原焦点", /modalReturnFocus/.test(app));
+ok("指认卡/卡片打开时申请 Wake Lock", /acquireWake/.test(app) && /wakeLock/.test(app));
+ok("Wake Lock 失败只提示一次", /sheet\.wakeHint/.test(app) && /releaseWake/.test(app));
+
+/* -- F 系列功能 ---------------------------------------------------------- */
+ok("目的地卡可复制中文地址", /data-act="copyaddr"/.test(app) && /function copyText/.test(app));
+ok("目的地卡给高德深链，不虚构出口号", /uri\.amap\.com\/search/.test(app));
+ok("指认式诊断卡（PROBLEMS + openProblem）", /var PROBLEMS = \[/.test(app) && /function openProblem/.test(app));
+ok("问题卡带 24×24 图标（PBICON）", /PBICON/.test(app));
+ok("联网专屏三段（Wi-Fi/eSIM/SIM）", /netblock/.test(app) && /net\.wifiB/.test(app) && /net\.esimB/.test(app) && /net\.simB/.test(app));
+ok("分享卡 canvas 1080", /makeShareCard/.test(app) && /1080/.test(app));
+ok("更新记录页接 changelog.js", fs.existsSync("js/changelog.js") && /window\.CHANGELOG/.test(read("js/changelog.js")));
+ok("页脚纠错入口预填事实类并带来源页", /data-act="report"/.test(app) && /state\.fb\.cat = "fact"/.test(app));
+ok("反馈蜜罐 + 60 秒冷却", /hp-field/.test(app) && /fb\.cooldown/.test(app));
+ok("暗色照片降亮度", /\.ph img\s*\{[^}]*brightness\(\.84\)/.test(css));
+ok("版本号一条命令可升（bump.js）", fs.existsSync("scripts/bump.js") && /var CACHE/.test(read("scripts/bump.js")));
+ok("纯函数单测存在", fs.existsSync("tests/pure.test.js"));
+ok("中文只做界面，不进 sitemap", !/\/zh\//.test(read("sitemap.xml")));
 
 console.log("\n" + (fail === 0 ? "全部通过" : "有失败项") + ": " + pass + " passed, " + fail + " failed, " + warn + " warning");
 process.exit(fail ? 1 : 0);
