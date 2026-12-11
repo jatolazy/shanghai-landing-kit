@@ -8,10 +8,10 @@
 window.CHANGELOG = [
   {
     date: "2026-12-11",
-    en: "Destinations off Line 2 now show the real interchange — Xujiahui says People's Square to Line 1, Disney says Jiangsu Road to Line 11 — instead of claiming no change.",
-    ja: "2号線沿線以外の目的地に実際の乗換を表示するようにしました（徐家匯は人民広場で1号線、迪士尼は江蘇路で11号線）。「乗換なし」は誤りでした。",
-    ko: "2호선이 아닌 목적지에 실제 환승 안내를 표시합니다(쉬자후이는 인민광장에서 1호선, 디즈니는 장쑤루에서 11호선). '환승 없음'은 잘못된 안내였습니다.",
-    zh: "不在 2 号线上的目的地现在显示真实换乘：徐家汇是人民广场换 1 号线，迪士尼是江苏路换 11 号线。之前写“不用换乘”是错的。",
+    en: "Destinations off Line 2 now show the real interchange — Xujiahui says People's Square to Line 1, Disney says Jiangsu Road to Line 11 — instead of claiming no change. The maglev is no longer offered for Hongqiao — it ends at Longyang Road, on the far side of the city.",
+    ja: "2号線沿線以外の目的地に実際の乗換を表示するようにしました（徐家匯は人民広場で1号線、迪士尼は江蘇路で11号線）。「乗換なし」は誤りでした。虹橋は磁気浮上式の候補から外しました（終点は龍陽路で、街の反対側）。",
+    ko: "2호선이 아닌 목적지에 실제 환승 안내를 표시합니다(쉬자후이는 인민광장에서 1호선, 디즈니는 장쑤루에서 11호선). '환승 없음'은 잘못된 안내였습니다. 홍차오는 자기부상열차 후보에서 뺐습니다(종점이 룽양루로 도시 반대편).",
+    zh: "不在 2 号线上的目的地现在显示真实换乘：徐家汇是人民广场换 1 号线，迪士尼是江苏路换 11 号线。之前写“不用换乘”是错的；虹桥不再列磁浮，因为磁浮终点在龙阳路，在城的另一头。",
     src: ""
   },
   {
