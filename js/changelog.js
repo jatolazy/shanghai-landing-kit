@@ -8,9 +8,18 @@
 window.CHANGELOG = [
   {
     date: "2026-12-11",
+    en: "Destinations off Line 2 now show the real interchange — Xujiahui says People's Square to Line 1, Disney says Jiangsu Road to Line 11 — instead of claiming no change.",
+    ja: "2号線沿線以外の目的地に実際の乗換を表示するようにしました（徐家匯は人民広場で1号線、迪士尼は江蘇路で11号線）。「乗換なし」は誤りでした。",
+    ko: "2호선이 아닌 목적지에 실제 환승 안내를 표시합니다(쉬자후이는 인민광장에서 1호선, 디즈니는 장쑤루에서 11호선). '환승 없음'은 잘못된 안내였습니다.",
+    zh: "不在 2 号线上的目的地现在显示真实换乘：徐家汇是人民广场换 1 号线，迪士尼是江苏路换 11 号线。之前写“不用换乘”是错的。",
+    src: ""
+  },
+  {
+    date: "2026-12-11",
     en: "Added a get-online screen, a point-at-the-screen diagnoser, platform directions and a get-off reminder card.",
     ja: "ネット接続画面、画面を指す診断、ホームの方向、降車リマインダーカードを追加しました。",
     ko: "인터넷 연결 화면, 화면 지목 진단, 승강장 방향, 하차 알림 카드를 추가했습니다.",
+    zh: "新增联网专屏、指着屏幕说的诊断卡、站台方向和下车提醒卡。",
     src: ""
   },
   {
@@ -18,6 +27,7 @@ window.CHANGELOG = [
     en: "Fixed offline start on a cleared cache, dark-mode contrast, and made the full-screen cards hold the phone awake.",
     ja: "キャッシュ消去後のオフライン起動、ダークモードのコントラストを修正し、全画面カードで画面を保持するようにしました。",
     ko: "캐시 삭제 후 오프라인 시작, 다크 모드 대비를 수정하고 전체 화면 카드가 화면을 켜 두도록 했습니다.",
+    zh: "修复清空缓存后的离线启动、暗色对比度，全屏卡片会保持屏幕常亮。",
     src: ""
   },
   {
@@ -25,6 +35,7 @@ window.CHANGELOG = [
     en: "Re-checked fares against the 1 Dec metro price change: one-day pass ¥24, three-day pass ¥60, metro only.",
     ja: "12月1日の地下鉄運賃改定に合わせて運賃を再確認：一日券24元、三日券60元、地下鉄専用。",
     ko: "12월 1일 지하철 요금 개정에 맞춰 요금을 재확인: 1일권 24위안, 3일권 60위안, 지하철 전용.",
+    zh: "按 12 月 1 日地铁调价重新核对票价：一日票 24 元、三日票 60 元，仅限地铁。",
     src: "https://www.shmetro.com/"
   }
 ];
