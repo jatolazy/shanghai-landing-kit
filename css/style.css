@@ -87,7 +87,8 @@ body {
 .fsbtn:active { background: var(--bg-sunk); }
 
 /* ---------- language ---------- */
-.langbar { flex: 0 0 auto; display: flex; gap: .4rem; padding: 0 1.05rem .7rem; border-bottom: 1px solid var(--border-subtle); }
+/* Four chips since v48 (zh was added): wrap instead of clipping on a 320px screen. */
+.langbar { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: .4rem; padding: 0 1.05rem .7rem; border-bottom: 1px solid var(--border-subtle); }
 .langchip {
   min-height: 2.3rem; padding: 0 .8rem; border-radius: 999px; border: 1px solid var(--border-subtle);
   background: transparent; color: var(--text-secondary); font-size: .88rem; font-family: inherit;
@@ -250,6 +251,32 @@ p { margin: 0 0 .75rem; }
   font-family: inherit; cursor: pointer; line-height: 1.35; display: flex; flex-direction: column; align-items: center; gap: .4rem;
 }
 .rev .item svg { width: 2.4rem; height: 2.4rem; }
+/* F-1 get-online blocks */
+.netblock { display: grid; gap: .5rem; margin: .5rem 0 .6rem; }
+.netitem { border: 1px solid var(--border-subtle); border-radius: var(--r-md); padding: .7rem .85rem; background: var(--bg-surface); }
+.netT { font-weight: 600; font-size: .92rem; margin: 0 0 .25rem; }
+.netB { font-size: .85rem; color: var(--text-secondary); margin: 0; line-height: 1.5; }
+/* F-3 last leg */
+.lastleg { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }
+.lastleg .btn { flex: 1 1 8rem; }
+/* F-2 point-at-the-screen grid */
+.pbgrid { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .6rem; }
+.pbitem {
+  border: 1px solid var(--border-subtle); border-radius: var(--r-md); padding: .8rem .6rem;
+  text-align: center; font-size: .82rem; color: var(--text-primary); background: transparent;
+  font-family: inherit; cursor: pointer; line-height: 1.35; display: flex; flex-direction: column; align-items: center; gap: .4rem;
+}
+.pbitem:active { background: var(--bg-sunk); }
+.pbic { width: 1.9rem; height: 1.9rem; color: var(--brand); }
+.pbic svg { display: block; width: 100%; height: 100%; }
+/* F-7 changelog */
+.logpanel { max-height: 70vh; overflow-y: auto; }
+.loglist { list-style: none; padding: 0; margin: 1.4rem 0 0; }
+.logitem { display: flex; gap: .7rem; padding: .7rem 0; border-bottom: 1px solid var(--border-subtle); }
+.logitem:last-child { border-bottom: 0; }
+.logdate { flex: 0 0 auto; font-size: .78rem; color: var(--text-secondary); padding-top: .1rem; }
+.logtext { flex: 1; font-size: .9rem; line-height: 1.5; }
+.logsrc { color: var(--brand); white-space: nowrap; }
 .hot { display: flex; flex-direction: column; gap: .1rem; padding: .75rem 0; border-bottom: 1px solid var(--border-subtle); }
 .hot:last-child { border-bottom: 0; }
 .hot .k { font-size: .82rem; color: var(--text-secondary); }
@@ -272,6 +299,9 @@ p { margin: 0 0 .75rem; }
 
 /* ---------- footer / trust ---------- */
 .foot { font-size: .82rem; color: var(--text-secondary); text-align: center; margin: 1.2rem 0 0; line-height: 1.5; }
+/* Inline "report" button that reads as a link but is a real button (keyboard
+   accessible, not a fake <a href="#">). */
+.linkbtn { font: inherit; color: var(--brand); background: none; border: 0; padding: .2rem .1rem; cursor: pointer; text-decoration: underline; }
 
 .toast {
   position: fixed; left: 50%; bottom: 5.5rem; transform: translate(-50%, .7rem);
@@ -456,6 +486,10 @@ button.staff { display: block; width: 100%; text-align: left; border: 0; font-fa
   }
   .sheet { background: var(--bg-surface); }
   .fig, .cal { background: var(--bg-sunk); }
+  /* Real photos have white backgrounds and are harsh against a dark UI. A
+     slight dim plus a subtle outline keeps them readable without altering the
+     source image (licence terms ask for attribution, not untouched pixels). */
+  .ph img { filter: brightness(.84) contrast(.96); border-color: var(--border-strong); }
 }
 
 /* ---------- share ---------- */
@@ -496,3 +530,6 @@ button.staff { display: block; width: 100%; text-align: left; border: 0; font-fa
 /* ---------- feedback: counters and the longer privacy note (v1.3.4) ---------- */
 .fbcount { display: block; text-align: right; font-size: .72rem; color: var(--text-secondary); margin-top: .2rem; }
 .fbnote.sm { font-size: .72rem; opacity: .85; margin-top: .3rem; line-height: 1.5; }
+/* Honeypot: off-screen and unfocusable. A human never sees it; a bot that
+   fills every input trips the check in sendFeedback(). */
+.hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
