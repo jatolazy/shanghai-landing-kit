@@ -328,6 +328,10 @@ ok("换乘文案带 {a}/{st}/{ln} 三个占位", ["en", "ja", "ko"].every(functi
 }) && ["{a}", "{st}", "{ln}"].every(function (t) { return (Z["ride.via"] || "").indexOf(t) > -1; }));
 ok("卡片渲染时传入占位变量", /t\(o\.meta, o\.metaVars\)/.test(app));
 ok("需要换乘时不再渲染 ride.m2 的“不用换乘”", /meta: via \? "ride\.via" : "ride\.m2"/.test(app));
+/* Transport cards must only appear where that mode can actually get you there:
+   the maglev ends at Longyang Road, the Airport Link ends at Hongqiao. */
+ok("磁浮不给虹桥（磁浮终点在龙阳路）", /var maglevHelps = !p \|\| p\.id !== "hqr"/.test(app));
+ok("推荐项只在列表里选（不会高亮没渲染的卡）", /p\.id !== "hqr"\) && svcState\(S\.maglev/.test(app));
 
 console.log("\n" + (fail === 0 ? "全部通过" : "有失败项") + ": " + pass + " passed, " + fail + " failed, " + warn + " warning");
 process.exit(fail ? 1 : 0);
