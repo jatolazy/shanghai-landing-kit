@@ -23,13 +23,20 @@ if (!/^https?:\/\/[A-Za-z0-9.-]+(?::\d+)?(\/[A-Za-z0-9._~\-\/]*)?$/.test(BASE)) 
   process.exit(1);
 }
 var ROOT = path.resolve(__dirname, "..");
-/* Single source of truth for the "facts checked on" date. The human form is
-   used in the disclaimer, the ISO form in sitemap <lastmod>. Change this once. */
-var CHECKED_ISO = "2026-12-10";
-var MONTHS = ["January", "February", "March", "April", "May", "June", "July",
-  "August", "September", "October", "November", "December"];
-var _cd = new Date(CHECKED_ISO + "T00:00:00Z");
-var CHECKED = _cd.getUTCDate() + " " + MONTHS[_cd.getUTCMonth()] + " " + _cd.getUTCFullYear();
+/* Dates, fares and times all come from the single facts module shared with the
+   running app and the unit tests. Change a fact once in js/facts.js. */
+var F = require("../js/facts.js");
+var CHECKED_ISO = F.checkedISO;
+var CHECKED = F.checkedLocal.en;
+/* Short aliases for the numbers quoted as prose in the three static pages. */
+var N = {
+  pass1: F.pass.day, pass3: F.pass.threeDay,
+  mag: F.maglev.single, magRet: F.maglev.ret, magPass: F.maglev.withBoardingPass,
+  magLast: F.maglev.lastFromPudong, magLastLy: F.maglev.lastFromLongyang,
+  link: F.link.fare, nightLo: F.nightBus.low, nightHi: F.nightBus.high,
+  taxiPL: F.taxi.pudong[0], taxiPH: F.taxi.pudong[1],
+  taxiHL: F.taxi.hongqiao[0], taxiHH: F.taxi.hongqiao[1]
+};
 
 /* Facts below are the same ones the app ships. Source list at the bottom. */
 var C = {
@@ -58,11 +65,11 @@ var C = {
     s3: "3. Airport to city",
     th: ["Option", "Time", "Fare", "Runs"],
     rows: [
-      ["Metro Line 2 (Pudong)", "60–70 min to People's Square", "about ¥9", "06:00–22:30"],
-      ["Maglev + metro (Pudong)", "8 min to Longyang Road, then Line 2", "¥50 + metro fare", "07:02–21:42"],
-      ["Airport Link Line (Pudong)", "40 min, to Hongqiao only", "¥26", "06:00–22:00"],
-      ["Metro Line 2 / 10 (Hongqiao)", "30–50 min", "¥3–7", "05:30–22:31"],
-      ["Taxi", "45–60 min", "¥150–300 (Pudong), ¥80–150 (Hongqiao)", "24 hours"]
+      ["Metro Line 2 (Pudong)", "60–70 min to People's Square", "about ¥" + F.fare(38), "06:00–22:30"],
+      ["Maglev + metro (Pudong)", "8 min to Longyang Road, then Line 2", "¥" + N.mag + " + metro fare", "07:02–" + N.magLast],
+      ["Airport Link Line (Pudong)", F.link.minutes + " min, to Hongqiao only", "¥" + N.link, "06:00–22:00"],
+      ["Metro Line 2 / 10 (Hongqiao)", "30–50 min", "¥" + F.fare(4) + "–" + F.fare(23), "05:30–22:31"],
+      ["Taxi", "45–60 min", "¥" + N.taxiPL + "–" + N.taxiPH + " (Pudong), ¥" + N.taxiHL + "–" + N.taxiHH + " (Hongqiao)", "24 hours"]
     ],
     s4: "4. The walk, step by step (Pudong, metro)",
     s4b: [
@@ -72,7 +79,7 @@ var C = {
       "Decide your exit letter before you get off. Exits are hundreds of metres apart, and the nearest one on a map is often the wrong side of the road."
     ],
     s5: "5. After the last train",
-    s5b: "Two options run all night. The official taxi rank: T1 arrivals gate 11, T2 arrivals gate 25, staffed 24 hours. Or the night bus 守航夜宵线, 23:00–05:30, ¥16–34. Do not accept a car from anyone who approaches you inside the arrivals hall.",
+    s5b: "Two options run all night. The official taxi rank: T1 arrivals gate 11, T2 arrivals gate 25, staffed 24 hours. Or the night bus " + F.nightBus.name + ", " + F.nightBus.from + "–" + F.nightBus.to + ", ¥" + N.nightLo + "–" + N.nightHi + ". Do not accept a car from anyone who approaches you inside the arrivals hall.",
     s6: "6. Taking a taxi",
     s6b: [
       "Use the official rank only. Pudong: T1 arrivals gate 11, T2 gate 25. Hongqiao T2: just outside gates 3 and 4.",
@@ -82,7 +89,7 @@ var C = {
     ],
     s7: "7. Four things that catch people",
     s7b: [
-      "A day pass does not cover the maglev or the Airport Link. One-day pass ¥24, three-day pass ¥60, metro only.",
+      "A day pass does not cover the maglev or the Airport Link. One-day pass ¥" + N.pass1 + ", three-day pass ¥" + N.pass3 + ", metro only.",
       "The Airport Link only connects inside the station at Zhongchun Road. At Hongqiao T2, Jinghong Road and both Pudong terminals you exit and buy again.",
       "Line 2 runs short-turn trains. Check the destination on the front of the train.",
       "Same card in, same card out. Swapping devices halfway jams the gate."
@@ -90,7 +97,7 @@ var C = {
     s8: "8. Questions people actually ask",
     faq: [
       ["Can I use a foreign bank card on the Shanghai metro?", "Yes. Visa, Mastercard, Amex, JCB and UnionPay work at the gate by tapping. They do not work at ticket machines — the machine is for cash and QR."],
-      ["How much is the maglev, and when does it stop?", "¥50 one way, ¥80 return, ¥40 with today's boarding pass or a Shanghai transport card. Last train from Pudong 21:42; from Longyang Road 21:40."],
+      ["How much is the maglev, and when does it stop?", "¥" + N.mag + " one way, ¥" + N.magRet + " return, ¥" + N.magPass + " with today's boarding pass or a Shanghai transport card. Last train from Pudong " + N.magLast + "; from Longyang Road " + N.magLastLy + "."],
       ["What is the last train out of Pudong Airport?", "Metro Line 2 at 22:30, the Airport Link Line at 22:00, the maglev at 21:42. After that: taxi or the night bus."],
       ["Where do I get a taxi at Pudong Airport?", "T1 arrivals gate 11, T2 arrivals gate 25. Both are staffed and open 24 hours. Ignore anyone offering a car inside the hall."],
       ["Does Alipay work without a Chinese phone number?", "Yes. It accepts a foreign number and passport verification. WeChat Pay often needs an existing user to scan a QR code to open a new account."]
@@ -133,11 +140,11 @@ var C = {
     s3: "3. 空港から市内へ",
     th: ["手段", "時間", "運賃", "運行"],
     rows: [
-      ["地下鉄2号線（浦東）", "人民広場まで60〜70分", "約9元", "06:00–22:30"],
-      ["リニア＋地下鉄（浦東）", "龍陽路まで8分、そのあと2号線", "50元＋地下鉄運賃", "07:02–21:42"],
-      ["市域空港線（浦東）", "40分、虹橋までのみ", "26元", "06:00–22:00"],
-      ["地下鉄2号線／10号線（虹橋）", "30〜50分", "3〜7元", "05:30–22:31"],
-      ["タクシー", "45〜60分", "150〜300元（浦東）／80〜150元（虹橋）", "24時間"]
+      ["地下鉄2号線（浦東）", "人民広場まで60〜70分", "約" + F.fare(38) + "元", "06:00–22:30"],
+      ["リニア＋地下鉄（浦東）", "龍陽路まで8分、そのあと2号線", N.mag + "元＋地下鉄運賃", "07:02–" + N.magLast],
+      ["市域空港線（浦東）", F.link.minutes + "分、虹橋までのみ", N.link + "元", "06:00–22:00"],
+      ["地下鉄2号線／10号線（虹橋）", "30〜50分", F.fare(4) + "〜" + F.fare(23) + "元", "05:30–22:31"],
+      ["タクシー", "45〜60分", N.taxiPL + "〜" + N.taxiPH + "元（浦東）／" + N.taxiHL + "〜" + N.taxiHH + "元（虹橋）", "24時間"]
     ],
     s4: "4. 道のりを順番に（浦東・地下鉄）",
     s4b: [
@@ -147,7 +154,7 @@ var C = {
       "降りる前に出口記号を決める。出口は数百メートル離れており、地図上の最短出口が道路の反対側のことがあります。"
     ],
     s5: "5. 終電のあと",
-    s5b: "夜通し使える方法は2つ。公式タクシー乗り場（T1は到着11番ゲート、T2は25番ゲート、24時間・係員常駐）か、夜行バス「守航夜宵線」23:00〜05:30・16〜34元。到着ロビーで声をかけてくる車には乗らないでください。",
+    s5b: "夜通し使える方法は2つ。公式タクシー乗り場（T1は到着11番ゲート、T2は25番ゲート、24時間・係員常駐）か、夜行バス「" + F.nightBus.name + "」" + F.nightBus.from + "〜" + F.nightBus.to + "・" + N.nightLo + "〜" + N.nightHi + "元。到着ロビーで声をかけてくる車には乗らないでください。",
     s6: "6. タクシーを使うなら",
     s6b: [
       "公式乗り場だけを使う。浦東：T1は到着11番ゲート、T2は25番ゲート。虹橋T2は3・4番ゲートのすぐ外。",
@@ -157,7 +164,7 @@ var C = {
     ],
     s7: "7. つまずきやすい4点",
     s7b: [
-      "一日券はリニア・空港連絡線に使えない。一日券24元、三日券60元、地下鉄専用。",
+      "一日券はリニア・空港連絡線に使えない。一日券" + N.pass1 + "元、三日券" + N.pass3 + "元、地下鉄専用。",
       "空港連絡線の駅内乗換は中春路だけ。虹橋T2・景洪路・浦東T1/T2では一旦出て買い直し。",
       "2号線には途中止まりの列車がある。車両前面の行き先を確認する。",
       "入場と出場は同じカード。途中で端末を替えると改札で止まります。"
@@ -165,12 +172,12 @@ var C = {
     s8: "8. よく聞かれる質問",
     faq: [
       ["上海の地下鉄で海外カードは使えますか？", "使えます。Visa・Mastercard・Amex・JCB・銀聯は改札でタッチ。券売機では使えません（券売機は現金とQRのみ）。"],
-      ["リニアの運賃と最終時刻は？", "片道50元、往復80元、当日の搭乗券または上海交通カードで40元。浦東発の最終は21:42、龍陽路発は21:40。"],
-      ["浦東空港の最終電車は何時ですか？", "地下鉄2号線22:30、市域空港線22:00、リニア21:42。それ以降はタクシーか夜行バス。"],
+      ["リニアの運賃と最終時刻は？", "片道" + N.mag + "元、往復" + N.magRet + "元、当日の搭乗券または上海交通カードで" + N.magPass + "元。浦東発の最終は" + N.magLast + "、龍陽路発は" + N.magLastLy + "。"],
+      ["浦東空港の最終電車は何時ですか？", "地下鉄2号線22:30、市域空港線22:00、リニア" + N.magLast + "。それ以降はタクシーか夜行バス。"],
       ["浦東空港のタクシー乗り場はどこですか？", "T1は到着11番ゲート、T2は25番ゲート。いずれも24時間・係員常駐。ロビー内で車を勧める人は無視。"],
       ["中国の電話番号がなくてもAlipayは使えますか？", "使えます。外国の電話番号とパスポート認証で登録可能。WeChat Payは新規アカウントに既存ユーザーのスキャンが必要なことが多いです。"]
     ],
-    trust: "非公式ガイドです。上海地下鉄・Alipay・WeChatの運営ではありません。運賃と時刻は" + "2026年12月10日" + "に確認。掲示・券売機・アプリと違う場合はそちらが正しいです。",
+    trust: "非公式ガイドです。上海地下鉄・Alipay・WeChatの運営ではありません。運賃と時刻は" + F.checkedLocal.ja + "に確認。掲示・券売機・アプリと違う場合はそちらが正しいです。",
     src: "出典",
     srcs: [
       ["上海地鉄 — 運賃と首末班", "https://www.shmetro.com/"],
@@ -208,11 +215,11 @@ var C = {
     s3: "3. 공항에서 시내로",
     th: ["수단", "시간", "요금", "운행"],
     rows: [
-      ["지하철 2호선 (푸둥)", "인민광장까지 60~70분", "약 9위안", "06:00–22:30"],
-      ["자기부상 + 지하철 (푸둥)", "룽양루까지 8분, 이후 2호선", "50위안 + 지하철 요금", "07:02–21:42"],
-      ["시역공항선 (푸둥)", "40분, 훙차오까지만", "26위안", "06:00–22:00"],
-      ["지하철 2호선/10호선 (훙차오)", "30~50분", "3~7위안", "05:30–22:31"],
-      ["택시", "45~60분", "150~300위안(푸둥) / 80~150위안(훙차오)", "24시간"]
+      ["지하철 2호선 (푸둥)", "인민광장까지 60~70분", "약 " + F.fare(38) + "위안", "06:00–22:30"],
+      ["자기부상 + 지하철 (푸둥)", "룽양루까지 8분, 이후 2호선", N.mag + "위안 + 지하철 요금", "07:02–" + N.magLast],
+      ["시역공항선 (푸둥)", F.link.minutes + "분, 훙차오까지만", N.link + "위안", "06:00–22:00"],
+      ["지하철 2호선/10호선 (훙차오)", "30~50분", F.fare(4) + "~" + F.fare(23) + "위안", "05:30–22:31"],
+      ["택시", "45~60분", N.taxiPL + "~" + N.taxiPH + "위안(푸둥) / " + N.taxiHL + "~" + N.taxiHH + "위안(훙차오)", "24시간"]
     ],
     s4: "4. 이동 경로, 순서대로 (푸둥, 지하철)",
     s4b: [
@@ -222,7 +229,7 @@ var C = {
       "내리기 전에 출구 알파벳을 정하세요. 출구는 수백 미터 떨어져 있고, 지도상 가장 가까운 출구가 도로 반대편인 경우가 많습니다."
     ],
     s5: "5. 막차 이후",
-    s5b: "밤새 가능한 방법은 두 가지. 공식 택시 승강장(T1 도착 11번 게이트, T2 25번 게이트, 24시간 직원 상주) 또는 심야버스 守航夜宵线 23:00~05:30, 16~34위안. 도착홀에서 다가와 차를 권하는 사람은 따르지 마세요.",
+    s5b: "밤새 가능한 방법은 두 가지. 공식 택시 승강장(T1 도착 11번 게이트, T2 25번 게이트, 24시간 직원 상주) 또는 심야버스 " + F.nightBus.name + " " + F.nightBus.from + "~" + F.nightBus.to + ", " + N.nightLo + "~" + N.nightHi + "위안. 도착홀에서 다가와 차를 권하는 사람은 따르지 마세요.",
     s6: "6. 택시를 탄다면",
     s6b: [
       "공식 승강장만 이용하세요. 푸둥: T1 도착 11번 게이트, T2 25번 게이트. 훙차오 T2는 3·4번 게이트 바로 밖.",
@@ -232,7 +239,7 @@ var C = {
     ],
     s7: "7. 자주 걸리는 네 가지",
     s7b: [
-      "1일권은 자기부상·공항선에 쓸 수 없습니다. 1일권 24위안, 3일권 60위안, 지하철 전용.",
+      "1일권은 자기부상·공항선에 쓸 수 없습니다. 1일권 " + N.pass1 + "위안, 3일권 " + N.pass3 + "위안, 지하철 전용.",
       "공항선 역내 환승은 중춘루뿐입니다. 훙차오 T2, 징훙루, 푸둥 T1/T2에서는 나가서 다시 사야 합니다.",
       "2호선은 중간 종착 열차가 있습니다. 열차 앞면 행선지를 확인하세요.",
       "입장과 퇴장은 같은 카드로. 중간에 기기를 바꾸면 개찰구에서 막힙니다."
@@ -240,12 +247,12 @@ var C = {
     s8: "8. 자주 묻는 질문",
     faq: [
       ["상하이 지하철에서 해외 카드를 쓸 수 있나요?", "네. Visa, Mastercard, Amex, JCB, 유니온페이는 개찰구에서 태그하면 됩니다. 발매기에서는 쓸 수 없습니다(발매기는 현금과 QR만)."],
-      ["자기부상 요금과 막차 시간은?", "편도 50위안, 왕복 80위안, 당일 탑승권이나 상하이 교통카드로 40위안. 푸둥 출발 막차 21:42, 룽양루 출발 21:40."],
-      ["푸둥공항 막차는 몇 시인가요?", "지하철 2호선 22:30, 시역공항선 22:00, 자기부상 21:42. 이후에는 택시나 심야버스."],
+      ["자기부상 요금과 막차 시간은?", "편도 " + N.mag + "위안, 왕복 " + N.magRet + "위안, 당일 탑승권이나 상하이 교통카드로 " + N.magPass + "위안. 푸둥 출발 막차 " + N.magLast + ", 룽양루 출발 " + N.magLastLy + "."],
+      ["푸둥공항 막차는 몇 시인가요?", "지하철 2호선 22:30, 시역공항선 22:00, 자기부상 " + N.magLast + ". 이후에는 택시나 심야버스."],
       ["푸둥공항 택시 승강장은 어디인가요?", "T1 도착 11번 게이트, T2 25번 게이트. 모두 24시간 운영하며 직원이 안내합니다. 홀 안에서 차를 권하는 사람은 무시하세요."],
       ["중국 전화번호 없이 알리페이를 쓸 수 있나요?", "네. 외국 전화번호와 여권 인증으로 등록할 수 있습니다. 위챗페이는 새 계정에 기존 사용자의 스캔이 필요한 경우가 많습니다."]
     ],
-    trust: "비공식 안내입니다. 상하이 지하철·알리페이·위챗 운영이 아닙니다. 요금과 시간은 2026년 12월 10일 확인. 안내판·발매기·앱과 다르면 그것이 맞습니다.",
+    trust: "비공식 안내입니다. 상하이 지하철·알리페이·위챗 운영이 아닙니다. 요금과 시간은 " + F.checkedLocal.ko + " 확인. 안내판·발매기·앱과 다르면 그것이 맞습니다.",
     src: "출처",
     srcs: [
       ["상하이 지하철 — 요금·첫차/막차", "https://www.shmetro.com/"],
@@ -300,6 +307,11 @@ function page(c) {
   };
 
   return '<!DOCTYPE html>\n<html lang="' + c.htmlLang + '">\n<head>\n  <meta charset="UTF-8">\n' +
+    /* Static pages carry their own inline <style> and share <script> plus
+       JSON-LD, so script/style must allow unsafe-inline here. No user input is
+       interpolated into either — the CSP still blocks mixed content, framing
+       and third-party endpoints. */
+    '  <meta http-equiv="Content-Security-Policy" content="default-src \'self\'; script-src \'self\' \'unsafe-inline\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\' data:; connect-src \'none\'; object-src \'none\'; base-uri \'self\'">\n' +
     '  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n' +
     '  <title>' + esc(c.title) + '</title>\n' +
     '  <meta name="description" content="' + esc(c.desc) + '">\n' +
