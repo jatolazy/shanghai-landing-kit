@@ -41,7 +41,7 @@ Design principles:
 | **Practise** | 5-step ticket machine simulator + gate tapping animation |
 | **Help** | Show-to-staff Chinese cards, reverse-point cards, hotlines, and a **feedback form** |
 
-Everything is rendered from `js/i18n.js` — three languages, one renderer, no per-language HTML pages except the static SEO mirrors in `/en /ja /ko`.
+Everything is rendered from `js/i18n.js` — three visitor languages, one renderer, no per-language HTML pages except the static SEO mirrors in `/en /ja /ko`. A Chinese UI ships as a separate overlay in `js/i18n.zh.js` (missing keys fall back to English); it is for the people who hand the phone over, not a fourth visitor language.
 
 ---
 
