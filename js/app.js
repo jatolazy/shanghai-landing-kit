@@ -81,8 +81,8 @@
      facts.js was not loaded. */
   var F = window.FACTS || null;
   var SVC = F ? F.svc : {
-    pvg: { metro: [360, 1350], maglev: [422, 1302], link: [360, 1320], night: [1380, 1770] },
-    sha: { metro: [330, 1351], link: [345, 1320] }
+    pvg: { metro: [360, 1350], maglev: [422, 1302], link: [360, 1320], night: [1380, 330] },
+    sha: { metro: [326, 1438], link: [345, 1320] }
   };
 
   function shMinutes() {
@@ -101,6 +101,15 @@
       return d.getHours() * 60 + d.getMinutes();
     }
   }
+  function routeFor(apt, p) {
+    return p && F && F.route ? F.route(apt, p.id) : null;
+  }
+  function taxiEst(apt, km) {
+    if (F && F.taxiEstimate) return F.taxiEstimate(apt, km);
+    if (apt === "sha") return { min: 8 + Math.round(km * 1.1), low: Math.max(16, Math.round(14 + (km - 3) * 2.6)), high: Math.max(24, Math.round(20 + (km - 3) * 3.6)) };
+    return { min: 12 + Math.round(km * 1.1), low: Math.round(60 + km * 2.5), high: Math.round(80 + km * 3.5) };
+  }
+
   /* Pure helpers delegate to facts.js so the app, the static pages and the
      unit tests all execute the same implementation. Local fallbacks keep the
      file runnable in isolation (e.g. a fork that skipped the script tag). */
@@ -128,8 +137,8 @@
      subtitles (sim.h*) and the surrounding questions are translated. This is
      the product's differentiator, not a missed translation. See README. */
   var SIM = [
-    { q: "sim.s1", h: "sim.s1h", o: [["English", "", 1], ["\u65e5\u672c\u8a9e", "", 1], ["\u4e2d\u6587", "", 1]] },
-    { q: "sim.s2", h: "sim.s2h", o: [["Metro Line 2", "sim.h1", 1], ["Maglev", "sim.h2", 0], ["Airport Link", "sim.h3", 0]] },
+    { q: "sim.s1", h: "sim.s1h", o: [["English", "", 1], ["\u65e5\u672c\u8a9e", "", 1], ["\ud55c\uad6d\uc5b4", "", 1], ["\u4e2d\u6587", "", 1]] },
+    { q: "sim.s2", h: "sim.s2h", o: [["Metro Line 2", "sim.h1", 1], ["Metro Line 10", "sim.h1", 0]] },
     { q: "sim.s3", h: "sim.s3h", o: [["People's Square", "\u4eba\u6c11\u5e7f\u573a", 1], ["East Nanjing Road", "sim.h4", 0], ["Lujiazui", "sim.h5", 0], ["Hongqiao Railway", "sim.h6", 0]] },
     { q: "sim.s4", h: "sim.s4h", o: [["1 ticket", "", 1], ["2 tickets", "sim.h7", 1]] },
     { q: "sim.s5", h: "sim.s5h", o: [["Cash", "sim.h8", 1], ["Scan QR code", "sim.h9", 1], ["Tap my bank card", "sim.h10", 0]] }
@@ -149,6 +158,7 @@
     airport: "pvg",
     dest: "psq",
     addr: "",
+    addrDraft: "",
     mode: "",
     installX: false,
     openTrap: {},
@@ -186,12 +196,13 @@
        to English, never to an empty label. */
     if (state.lang === "zh" && window.I18N_ZH && window.I18N_ZH[k]) s = window.I18N_ZH[k];
     else s = e[state.lang] || e.en;
-    /* Three placeholders, spelled out instead of a regex: a translation must
-       never be able to smuggle in a replacement pattern.
-       {a} first line, {st} interchange station, {ln} line to change to. */
+    /* Five placeholders, spelled out instead of a regex: a translation must
+       never be able to smuggle in a replacement pattern. {a} first line,
+       {st}/{ln} first interchange, {st2}/{ln2} second interchange. */
     if (vars) {
       if (vars.a) s = s.replace("{a}", vars.a);
       s = s.replace("{st}", vars.st).replace("{ln}", vars.ln);
+      if (vars.st2) s = s.replace("{st2}", vars.st2).replace("{ln2}", vars.ln2);
     }
     return s;
   }
@@ -421,7 +432,7 @@
       var on = !!state.done["s" + i];
       h += '<div class="checkrow' + (on ? " on" : "") + '">' +
         '<button class="check" data-act="tick" data-v="s' + i + '" aria-pressed="' + on +
-        '" aria-label="' + esc(t("home.tick")) + '">' +
+        '" aria-label="' + esc(t("home.tick") + " · " + t(s.k)) + '">' +
         '<span class="num">' + (on ? "&#10003;" : i + 1) + "</span>" +
         '<span><span class="t">' + esc(t(s.k)) + '</span><span class="s">' + esc(t(s.s)) + "</span></span>" +
         "</button>";
@@ -506,80 +517,89 @@
   function rideOptions(now) {
     var p = place();
     var apt = state.airport;
-    var km = p ? p.km[apt] : 0;
-    var f = p ? fare(km) : 0;
+    var r = p ? routeFor(apt, p) : null;
+    var km = r ? r.km : (p ? p.km[apt] : 0);
+    var f = fare(km);
     var S = SVC[apt];
     var list = [];
-    /* Most destinations are not on Line 2. Claiming "no line change" for
-       Xujiahui or Disney was plainly wrong: the card now carries the real
-       interchange, and the estimate pays the walk between platforms. */
-    var via = p && p.via;
-    var viaVars = via ? { a: "2", st: state.lang === "en" ? via.en : via.zh, ln: via.ln } : null;
-
+    /* Every (airport, destination) pair has its own route facts now. The old
+       single via field made Hongqiao travellers ride Line 2 into town and
+       back to reach Yu Garden and Xintiandi, which Line 10 reaches directly. */
+    var via = r && r.via, via2 = r && r.via2;
+    var vars = null;
+    if (via) {
+      vars = { a: r.first, st: state.lang === "en" ? via.en : via.zh, ln: via.ln };
+      if (via2) {
+        vars.st2 = state.lang === "en" ? via2.en : via2.zh;
+        vars.ln2 = via2.ln;
+      }
+    }
+    var direct10 = !!(r && r.first === "10" && !via);
     list.push({
-      /* With an interchange the card is no longer "Line 2" end to end, so the
-         title goes neutral and the meta spells out which line you leave. */
-      k: via ? "ride.metro" : "ride.line2", ic: "metro",
-      time: 60 + Math.round(km * 0.16) + (via ? 8 : 0),
+      k: via ? "ride.metro" : direct10 ? "ride.line10" : "ride.line2",
+      ic: "metro",
+      time: r ? r.min : 60,
       price: p ? "\u00a5" + f : "\u00a53\u20139",
-      meta: via ? "ride.via" : "ride.m2", metaVars: viaVars, bag: "bag.metro",
-      note: apt === "pvg" ? t("w.m4s") : "",
+      meta: via ? (via2 ? "ride.via2" : "ride.via") : direct10 ? "ride.m10" : "ride.m2",
+      metaVars: vars, bag: "bag.metro", note: "",
       st: svcState(S.metro, now), last: S.metro[1]
     });
 
-    if (apt === "pvg") {
-      /* The maglev ends at Longyang Road, on the Pudong side. Offering it to
-         Hongqiao means crossing the whole city on Line 2 afterwards — the
-         metro alone takes 69 min, so a 40-min "fastest" card was fiction.
-         Same rule the Airport Link already follows in the other direction. */
-      var maglevHelps = !p || p.id !== "hqr";
-      if (maglevHelps) {
-        list.push({
-          /* 40 min is maglev + Line 2 to People's Square; an off-Line-2
-             destination needs one more ride, so the comparison stays honest. */
-          k: "ride.maglev", ic: "maglev", time: 40 + (via ? 12 : 0),
-          price: "\u00a550" + (p ? " + \u00a5" + f : ""),
-          /* Maglev lands at Longyang Road, so a Line 2 destination needs one
-             change and anything off Line 2 needs two. */
-          meta: via ? "ride.mm2" : "ride.mm", bag: "bag.maglev", note: "",
-          st: svcState(S.maglev, now), last: S.maglev[1]
-        });
-      }
-      /* The Airport Link only reaches Hongqiao. Listing it for People's
-         Square was a lie the first version told. */
-      if (p && p.id === "hqr") {
-        list.push({
-          k: "ride.link", ic: "link", time: 40, price: "\u00a526", meta: "ride.ml", bag: "bag.link", note: "",
-          st: svcState(S.link, now), last: S.link[1]
-        });
-      }
+    /* The maglev ends at Longyang Road: it overshoots Zhangjiang and would
+       drag a Hongqiao passenger across the whole city. Its time now comes
+       from the destination instead of a single 40-minute constant. */
+    if (apt === "pvg" && (!r || r.maglev !== false)) {
+      var mmin = (r && r.maglevMin) ? r.maglevMin : 40 + (via ? 12 : 0);
+      list.push({
+        k: "ride.maglev", ic: "maglev", time: mmin,
+        price: "\u00a550" + (p ? " + \u00a5" + f : ""),
+        meta: via2 ? "ride.mm2" : via ? "ride.mm1" : "ride.mm",
+        bag: "bag.maglev", note: "",
+        st: svcState(S.maglev, now), last: S.maglev[1]
+      });
+    }
+    /* Airport Link: Hongqiao railway station needs one more stop and a new
+       metro ticket at T2; the resort needs a short shuttle. Both are now
+       spelled out on the card instead of being quietly omitted. */
+    if (r && r.link) {
+      list.push({
+        k: "ride.link", ic: "link", time: r.link.min, price: r.link.price,
+        meta: p && p.id === "dsn" ? (apt === "pvg" ? "ride.mlResort" : "ride.mlSha") : "ride.ml", bag: "bag.link", note: t(r.link.note),
+        st: svcState(S.link, now), last: S.link[1]
+      });
     }
 
+    var tx = taxiEst(apt, km);
     list.push({
       k: "ride.taxi", ic: "taxi",
-      time: apt === "pvg" ? 55 : 30,
-      price: apt === "pvg" ? "\u00a5150\u2013300" : "\u00a580\u2013150",
+      time: tx.min, price: "\u00a5" + tx.low + "\u2013" + tx.high,
       meta: "ride.mt", bag: "bag.taxi", note: "", st: "open", last: 0
     });
 
-    var rec = "ride.line2";
-    if (apt === "pvg" && p && p.id === "hqr" && svcState(S.link, now) !== "shut") rec = "ride.link";
-    if (svcState(S.metro, now) === "shut") {
-      /* Only recommend a mode that is actually on the list: the maglev card is
-         never rendered for Hongqiao, so pointing at it would highlight nothing. */
-      if (apt === "pvg" && p && p.id === "hqr" && svcState(S.link, now) !== "shut") rec = "ride.link";
-      else if (apt === "pvg" && (!p || p.id !== "hqr") && svcState(S.maglev, now) !== "shut") rec = "ride.maglev";
-      else rec = "ride.taxi";
-    }
+    /* Compare modes, never translation keys: a card with an interchange uses
+       ride.metro, and used to miss the recommendation highlight entirely. */
+    list.forEach(function (o) { o.mode = modeOf(o); });
+    var linkOpen = list.some(function (o) { return o.mode === "link" && o.st !== "shut"; });
+    var metroOpen = svcState(S.metro, now) !== "shut";
+    /* The Airport Link is the point of these two routes: 52 min to Hongqiao
+       station and 18 min to the resort beat the metro by a wide margin. */
+    var recMode = linkOpen ? "link" : metroOpen ? "metro"
+      : list.some(function (o) { return o.mode === "maglev" && o.st !== "shut"; }) ? "maglev" : "taxi";
     list.forEach(function (o) {
-      o.rec = o.k === rec;
       o.mode = modeOf(o);
+      o.rec = o.mode === recMode;
     });
     list.sort(function (a, b) {
       if ((a.st === "shut") !== (b.st === "shut")) return a.st === "shut" ? 1 : -1;
       return (b.rec ? 1 : 0) - (a.rec ? 1 : 0);
     });
     return list;
+  }
+
+  /* The line you actually board depends on the origin, so neither the service
+     row nor the mode button may hard-code Line 2 (Hongqiao T1 sees Line 10). */
+  function metroLabel(r) {
+    return r && r.first === "10" ? t("ride.line10") : r && r.via ? t("ride.metro") : t("ride.line2");
   }
 
   function svcRow(name, w, now) {
@@ -625,6 +645,7 @@
   function renderRide() {
     var now = shMinutes();
     var p = place();
+    var rt = p ? routeFor(state.airport, p) : null;
     var opts = rideOptions(now);
     var anyRail = opts.some(function (o) { return o.mode !== "taxi" && o.st !== "shut"; });
     var available = opts.filter(function (o) { return o.mode !== "taxi"; }).map(function (o) { return o.mode; });
@@ -642,7 +663,7 @@
     h += "</div>";
 
     h += '<p class="lbl">' + esc(t("ride.destQ")) + "</p>" + chips() +
-      '<div class="addrrow"><input id="addrIn" type="text" data-field="addr" enterkeyhint="go" value="' + esc(state.addr) +
+      '<div class="addrrow"><input id="addrIn" type="text" data-field="addr" enterkeyhint="go" value="' + esc(state.addrDraft || state.addr) +
       '" placeholder="' + esc(t("ride.addrPh")) + '" aria-label="' + esc(t("ride.addrPh")) + '">' +
       '<button class="addbtn" data-act="addrgo" aria-label="' + esc(t("ride.custom")) + '">&#8594;</button></div>' +
       '<p class="hint">' + esc(t("ride.addrHint")) + "</p>" +
@@ -657,12 +678,15 @@
 
     h += '<div class="card flat svc"><div class="card-h"><p class="card-t">' + esc(t("ride.nowT")) +
       '</p><p class="card-n mono">' + hhmm(now) + "</p></div>" +
-      svcRow(t("ride.line2"), SVC[state.airport].metro, now) +
+      svcRow(metroLabel(rt), SVC[state.airport].metro, now) +
       (state.airport === "pvg" ? svcRow(t("ride.maglev"), SVC.pvg.maglev, now) : "") +
       (state.airport === "pvg" && p.id === "hqr" ? svcRow(t("ride.link"), SVC.pvg.link, now) : "") +
       "</div>";
 
-    if (!anyRail) h += '<div class="band bad"><strong>' + esc(t("ride.nightT")) + "</strong><br>" + esc(t("ride.nightB")) + "</div>";
+    if (!anyRail) {
+      h += '<div class="band bad"><strong>' + esc(t("ride.nightT")) + "</strong><br>" +
+        esc(state.airport === "pvg" ? t("ride.nightPvg") : t("ride.nightSha")) + "</div>";
+    }
 
     opts.forEach(function (o) {
       var shut = o.st === "shut";
@@ -682,7 +706,7 @@
     if (available.length) {
       h += '<div class="seg sm" style="margin-top:.6rem">';
       available.forEach(function (m) {
-        var label = m === "maglev" ? t("ride.maglev") : m === "link" ? t("ride.link") : t("ride.line2");
+        var label = m === "maglev" ? t("ride.maglev") : m === "link" ? t("ride.link") : metroLabel(rt);
         h += '<button data-act="mode" data-v="' + m + '" class="' + (mode === m ? "on" : "") + '">' + esc(label) + "</button>";
       });
       h += "</div>";
@@ -773,9 +797,13 @@
     for (var i = 0; i < SIM.length; i++) h += (i < s.i || s.done) ? "\u25cf" : "\u25cb";
     h += "</div>";
     if (s.done) {
-      h += '<p class="q">' + esc(t("sim.doneT")) + " \u00b7 \u00a5" + fare(38) + '</p><p class="h">' + esc(t("sim.doneH")) + "</p>" +
+      /* The practice ticket mirrors the journey actually on screen, not a
+         fixed ¥9 which only happened to be Pudong to People's Square. */
+      var rr = routeFor(state.airport, place());
+      var sfare = fare(rr ? rr.km : 38);
+      h += '<p class="q">' + esc(t("sim.doneT")) + " \u00b7 \u00a5" + sfare + '</p><p class="h">' + esc(t("sim.doneH")) + "</p>" +
         '<div class="ticket"><p style="margin:0;font-size:.8rem">' + esc(t("sim.ticketT")) + "</p>" +
-        '<p class="amt">\u00a5' + fare(38) + "</p>" +
+        '<p class="amt">\u00a5' + sfare + "</p>" +
         '<p style="margin:.2rem 0 0;font-size:.72rem;color:var(--text-secondary)">' + esc(t("home.facts")) + "</p></div>" +
         '<div class="band ok" style="margin:.6rem 0 0">' + esc(t("practice.doneB")) + "</div>" +
         '<button class="btn block" style="margin-top:.6rem" data-act="simReset">' + esc(t("practice.again")) + "</button>";
@@ -854,6 +882,7 @@ var FB_CATS = ["bug", "fact", "idea", "other"];
     var h = '<section class="card" id="fbCard" aria-labelledby="fbTitle">' +
       '<p class="card-t" id="fbTitle">' + esc(t("fb.cardT")) + "</p>" +
       '<p class="card-s">' + esc(t("fb.cardS")) + "</p>" +
+      (/github\.io$/.test(location.host) ? '<p class="hint">' + esc(t("fb.mirrorNote")) + "</p>" : "") +
       '<div class="fbform" style="margin-top:.9rem">' +
       '<div class="fld"><label id="fbCatL">' + esc(t("fb.catT")) + "</label>" +
       '<div class="cats" role="group" aria-labelledby="fbCatL">';
@@ -1159,7 +1188,11 @@ var FB_CATS = ["bug", "fact", "idea", "other"];
     } catch (e) { return location.href; }
   }
   function qrSrc() {
-    return location.host.indexOf("github.io") > -1 ? "icons/qr-public.svg" : "icons/qr-live.svg";
+    var host = location.host;
+    if (/github\.io$/.test(host)) return "icons/qr-public.svg";
+    if (host.indexOf("shanghai-landing-kit.app.workbuddy.host") > -1) return "icons/qr-live.svg";
+    /* A fork or a custom domain must never print somebody else's QR code. */
+    return "";
   }
   function legacyCopy() {
     var inp = document.querySelector(".sh-url");
@@ -1231,9 +1264,14 @@ var FB_CATS = ["bug", "fact", "idea", "other"];
     } catch (e) { toast(t("card.fail")); }
 
     function wrapText(g2, text, x, y, maxW, lh) {
-      var words = String(text).split(" "), line = "", yy = y;
-      words.forEach(function (w) {
-        var test = line ? line + " " + w : w;
+      var s = String(text);
+      /* Chinese and Japanese have no spaces: splitting on them treated a whole
+         sentence as one word and printed it straight off the canvas. */
+      var cjk = /[\u2E80-\u9FFF\u3040-\u30FF\uAC00-\uD7AF]/.test(s);
+      var units = cjk ? s.split("") : s.split(" ");
+      var sep = cjk ? "" : " ", line = "", yy = y;
+      units.forEach(function (w) {
+        var test = line ? line + sep + w : w;
         if (g2.measureText(test).width > maxW && line) { g2.fillText(line, x, yy); line = w; yy += lh; }
         else line = test;
       });
@@ -1272,8 +1310,8 @@ var FB_CATS = ["bug", "fact", "idea", "other"];
       (hasNative ? '<button class="btn primary block" data-act="sharenative">' + esc(t("share.native")) + "</button>" : "") +
       '<button class="btn block' + (hasNative ? "" : " primary") + '" data-act="sharecopy">' + esc(t("share.copy")) + "</button>" +
       '<button class="btn block" data-act="sharecard">' + esc(t("card.make")) + "</button>" +
-      '<div class="sh-qr"><img src="' + qrSrc() + '" alt="" width="168" height="168" loading="lazy">' +
-      '<p class="cap">' + esc(t("share.qr")) + "</p></div>" +
+      (qrSrc() ? '<div class="sh-qr"><img src="' + qrSrc() + '" alt="" width="168" height="168" loading="lazy">' +
+      '<p class="cap">' + esc(t("share.qr")) + "</p></div>" : "") +
       '<input class="sh-url" type="text" readonly value="' + esc(url) + '" aria-label="' + esc(t("share.copy")) + '">' +
       '<p class="hint">' + esc(t("share.note")) + "</p></div>";
     lockBackground();
@@ -1343,18 +1381,21 @@ var FB_CATS = ["bug", "fact", "idea", "other"];
     var el = document.getElementById("sheet");
     if (!el) return;
     var log = window.CHANGELOG || [];
-    var items = log.map(function (e) {
-      /* Chinese is an overlay here too: entries carry their own zh line. */
-      var line = (state.lang === "zh" && e.zh) || e[state.lang] || e.en;
-      var src = e.src ? ' <a class="logsrc" href="' + esc(safeUrl(e.src)) + '" target="_blank" rel="noopener">' + esc(t("log.src")) + " &#8599;</a>" : "";
-      return '<li class="logitem"><span class="logdate mono">' + esc(e.date) + "</span>" +
-        '<span class="logtext">' + esc(line) + src + "</span></li>";
-    }).join("");
+    function group(kind, title) {
+      var rows = log.filter(function (e) { return (e.kind || "app") === kind; }).map(function (e) {
+        var line = (state.lang === "zh" && e.zh) || e[state.lang] || e.en;
+        var src = e.src ? ' <a class="logsrc" href="' + esc(safeUrl(e.src)) + '" target="_blank" rel="noopener">' + esc(t("log.src")) + " &#8599;</a>" : "";
+        return '<li class="logitem"><span class="logdate mono">' + esc(e.date) + "</span>" +
+          '<span class="logtext">' + esc(line) + src + "</span></li>";
+      });
+      return rows.length ? '<p class="sheet-sub loghead">' + esc(title) + '</p><ul class="loglist">' + rows.join("") + "</ul>" : "";
+    }
+    var items = group("fact", t("log.facts")) + group("app", t("log.app"));
     el.innerHTML = '<div class="sheet-panel logpanel" role="dialog" aria-modal="true" aria-label="' + esc(t("log.title")) + '">' +
       '<button class="sheet-x" data-act="sheetclose" aria-label="' + esc(t("sheet.close")) + '">&#10005;</button>' +
       '<p class="sheet-ph">' + esc(t("log.title")) + "</p>" +
       '<p class="sheet-sub" style="margin-top:.2rem">' + esc(t("log.sub")) + "</p>" +
-      '<ul class="loglist">' + items + "</ul></div>";
+      '<div class="loggroups">' + items + "</div></div>";
     lockBackground();
     el.hidden = false;
     el.classList.add("on");
@@ -1425,6 +1466,20 @@ var FB_CATS = ["bug", "fact", "idea", "other"];
     if (pg) pg.scrollTop = 0;
   }
 
+  /* A phone left in the arrivals hall must not keep showing a green "still
+     running" from ten minutes ago. Redraw only the ride page, preserve the
+     scroll position, and never interrupt an open card. */
+  function refreshRide() {
+    if (state.tab !== "ride") return;
+    var sh = document.getElementById("sheet");
+    var ssh = document.getElementById("shsheet");
+    if ((sh && !sh.hidden) || (ssh && !ssh.hidden)) return;
+    var pg = document.getElementById("page");
+    var top = pg ? pg.scrollTop : 0;
+    render();
+    if (pg) pg.scrollTop = top;
+  }
+
   function goTab(k) {
     state.tab = k;
     if (k === "practice") track("practice_open");
@@ -1464,11 +1519,12 @@ var FB_CATS = ["bug", "fact", "idea", "other"];
       render();
     }
     else if (act === "apt") { state.airport = v; state.mode = ""; render(); }
-    else if (act === "dest") { state.dest = v; state.addr = ""; state.mode = ""; render(); }
+    else if (act === "dest") { state.dest = v; state.addr = ""; state.addrDraft = ""; state.mode = ""; render(); }
     else if (act === "mode") { state.mode = v; render(); }
     else if (act === "addrgo") {
       var inp = document.getElementById("addrIn");
       if (inp) state.addr = inp.value.trim();
+      state.addrDraft = state.addr;
       state.mode = "";
       render();
     }
@@ -1524,6 +1580,7 @@ var FB_CATS = ["bug", "fact", "idea", "other"];
     if (e.key === "Enter" && e.target && e.target.id === "addrIn") {
       e.preventDefault();
       state.addr = e.target.value.trim();
+      state.addrDraft = state.addr;
       state.mode = "";
       render();
       return;
@@ -1550,7 +1607,22 @@ var FB_CATS = ["bug", "fact", "idea", "other"];
     }
     if (field === "contact") state.fb.contact = el.value;
     else if (field === "hp") state.fb.hp = el.value;
-    else if (el && el.getAttribute && el.getAttribute("data-field") === "addr") state.addr = el.value;
+    /* Typing is only a draft. Committing is an explicit arrow/Enter action, so
+       half-typed text cannot silently drop the chosen destination. */
+    else if (el && el.getAttribute && el.getAttribute("data-field") === "addr") state.addrDraft = el.value;
+  });
+
+  setInterval(refreshRide, 60000);
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) {
+      if (wakeLock) { try { wakeLock.release(); } catch (e) {} wakeLock = null; }
+      return;
+    }
+    refreshRide();
+    /* Browsers drop the wake lock when the tab goes background. Re-request it
+       while a full-screen card is still up. */
+    var sh = document.getElementById("sheet");
+    if (sh && !sh.hidden) acquireWake();
   });
 
   function boot() {
