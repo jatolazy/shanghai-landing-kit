@@ -50,7 +50,7 @@ var C = {
     appNote: "Works offline. English, Japanese and Korean.",
     s1: "1. Get online",
     s1b: [
-      "Airport Wi-Fi: free, but you scan your passport or take a ticket from a kiosk.",
+      "Airport Wi-Fi: free. Scan your passport or enter your phone number at the kiosk to get the code.",
       "eSIM: install it before you fly. Keep your home SIM switched on — payment apps send an SMS code.",
       "Tourist SIM: 7, 15 or 30 days at the arrivals service centre."
     ],
@@ -68,14 +68,14 @@ var C = {
       ["Metro Line 2 (Pudong)", "60–70 min to People's Square", "about ¥" + F.fare(38), "06:00–22:30"],
       ["Maglev + metro (Pudong)", "8 min to Longyang Road, then Line 2", "¥" + N.mag + " + metro fare", "07:02–" + N.magLast],
       ["Airport Link Line (Pudong)", F.link.minutes + " min, to Hongqiao only", "¥" + N.link, "06:00–22:00"],
-      ["Metro Line 2 / 10 (Hongqiao)", "30–50 min", "¥" + F.fare(4) + "–" + F.fare(23), "05:30–22:31"],
+      ["Metro Line 2 / 10 (Hongqiao)", "8 min to Hongqiao station, 25–45 min to the city", "¥" + F.fare(4) + "–" + F.fare(23), F.hhmm(F.svc.sha.metro[0]) + "–" + F.hhmm(F.svc.sha.metro[1])],
       ["Taxi", "45–60 min", "¥" + N.taxiPL + "–" + N.taxiPH + " (Pudong), ¥" + N.taxiHL + "–" + N.taxiHH + " (Hongqiao)", "24 hours"]
     ],
     s4: "4. The walk, step by step (Pudong, metro)",
     s4b: [
       "Follow the 地铁 / Metro signs out of arrivals. The station sits between T1 and T2, not inside either terminal: 5–10 minutes with moving walkways.",
       "Tap a contactless card at the gate, or buy a paper QR ticket at the machine. Security comes first: bags on the belt, you walk through.",
-      "Take the train toward 蟠祥路 (Panxiang Road) — that is the city direction. Some trains end at 广兰路 (Guanglan Road): get off and wait for the next one on the same platform. This is normal.",
+      "Take the train toward 蟠祥路 (Panxiang Road) — that is the city direction. Pudong departures run the long route to 蟠祥路 (Panxiang Road); you do not change trains at 广兰路.",
       "Decide your exit letter before you get off. Exits are hundreds of metres apart, and the nearest one on a map is often the wrong side of the road."
     ],
     s5: "5. After the last train",
@@ -90,14 +90,14 @@ var C = {
     s7: "7. Four things that catch people",
     s7b: [
       "A day pass does not cover the maglev or the Airport Link. One-day pass ¥" + N.pass1 + ", three-day pass ¥" + N.pass3 + ", metro only.",
-      "The Airport Link only connects inside the station at Zhongchun Road. At Hongqiao T2, Jinghong Road and both Pudong terminals you exit and buy again.",
-      "Line 2 runs short-turn trains. Check the destination on the front of the train.",
+      "The Airport Link only connects inside the station at Zhongchun Road. At Hongqiao T2, Jinghong Road and the single Pudong airport station (浦东1号2号航站楼) you exit and buy again.",
+      "Line 2 has short-turn trains at weekday peaks. Back to Pudong Airport, board a train showing 浦东1号2号航站楼, not 广兰路.",
       "Same card in, same card out. Swapping devices halfway jams the gate."
     ],
     s8: "8. Questions people actually ask",
     faq: [
       ["Can I use a foreign bank card on the Shanghai metro?", "Yes. Visa, Mastercard, Amex, JCB and UnionPay work at the gate by tapping. They do not work at ticket machines — the machine is for cash and QR."],
-      ["How much is the maglev, and when does it stop?", "¥" + N.mag + " one way, ¥" + N.magRet + " return, ¥" + N.magPass + " with today's boarding pass or a Shanghai transport card. Last train from Pudong " + N.magLast + "; from Longyang Road " + N.magLastLy + "."],
+      ["How much is the maglev, and when does it stop?", "¥" + N.mag + " one way, ¥" + N.magRet + " return, ¥" + N.magPass + " with a same-day flight ticket at the staffed maglev ticket centre, or by tapping a Shanghai transport card; ordinary machines charge ¥" + N.mag + ". Last train from Pudong " + N.magLast + "; from Longyang Road " + N.magLastLy + "."],
       ["What is the last train out of Pudong Airport?", "Metro Line 2 at 22:30, the Airport Link Line at 22:00, the maglev at 21:42. After that: taxi or the night bus."],
       ["Where do I get a taxi at Pudong Airport?", "T1 arrivals gate 11, T2 arrivals gate 25. Both are staffed and open 24 hours. Ignore anyone offering a car inside the hall."],
       ["Does Alipay work without a Chinese phone number?", "Yes. It accepts a foreign number and passport verification. WeChat Pay often needs an existing user to scan a QR code to open a new account."]
@@ -143,14 +143,14 @@ var C = {
       ["地下鉄2号線（浦東）", "人民広場まで60〜70分", "約" + F.fare(38) + "元", "06:00–22:30"],
       ["リニア＋地下鉄（浦東）", "龍陽路まで8分、そのあと2号線", N.mag + "元＋地下鉄運賃", "07:02–" + N.magLast],
       ["市域空港線（浦東）", F.link.minutes + "分、虹橋までのみ", N.link + "元", "06:00–22:00"],
-      ["地下鉄2号線／10号線（虹橋）", "30〜50分", F.fare(4) + "〜" + F.fare(23) + "元", "05:30–22:31"],
+      ["地下鉄2号線／10号線（虹橋）", "虹橋駅まで8分・市内まで25〜45分", F.fare(4) + "〜" + F.fare(23) + "元", F.hhmm(F.svc.sha.metro[0]) + "–" + F.hhmm(F.svc.sha.metro[1])],
       ["タクシー", "45〜60分", N.taxiPL + "〜" + N.taxiPH + "元（浦東）／" + N.taxiHL + "〜" + N.taxiHH + "元（虹橋）", "24時間"]
     ],
     s4: "4. 道のりを順番に（浦東・地下鉄）",
     s4b: [
       "到着口から「地铁／Metro」表示に従う。駅はT1とT2の間にあり、ターミナルの中ではありません。動く歩道を使って5〜10分。",
       "改札でタッチ決済カードを使うか、券売機で紙のQR券を買う。先に保安検査があります。荷物はベルトへ、人はゲートを通過。",
-      "「蟠祥路方面」の列車に乗る。これが市内方面です。一部列車は広蘭路止まりなので、降りて同じホームの次発を待ちます。異常ではありません。",
+      "「蟠祥路方面」の列車に乗る。これが市内方面。浦東発は大交路なので広蘭路での乗り換えは不要です。",
       "降りる前に出口記号を決める。出口は数百メートル離れており、地図上の最短出口が道路の反対側のことがあります。"
     ],
     s5: "5. 終電のあと",
@@ -165,8 +165,8 @@ var C = {
     s7: "7. つまずきやすい4点",
     s7b: [
       "一日券はリニア・空港連絡線に使えない。一日券" + N.pass1 + "元、三日券" + N.pass3 + "元、地下鉄専用。",
-      "空港連絡線の駅内乗換は中春路だけ。虹橋T2・景洪路・浦東T1/T2では一旦出て買い直し。",
-      "2号線には途中止まりの列車がある。車両前面の行き先を確認する。",
+      "空港連絡線の駅内乗換は中春路だけ。虹橋T2・景洪路・浦東空港駅（浦東1号2号航站楼）では一旦出て買い直し。",
+      "2号線は平日ラッシュ時に区間運転も。浦東空港へ戻るなら前面が「浦東1号2号航站楼」の列車に。",
       "入場と出場は同じカード。途中で端末を替えると改札で止まります。"
     ],
     s8: "8. よく聞かれる質問",
@@ -218,14 +218,14 @@ var C = {
       ["지하철 2호선 (푸둥)", "인민광장까지 60~70분", "약 " + F.fare(38) + "위안", "06:00–22:30"],
       ["자기부상 + 지하철 (푸둥)", "룽양루까지 8분, 이후 2호선", N.mag + "위안 + 지하철 요금", "07:02–" + N.magLast],
       ["시역공항선 (푸둥)", F.link.minutes + "분, 훙차오까지만", N.link + "위안", "06:00–22:00"],
-      ["지하철 2호선/10호선 (훙차오)", "30~50분", F.fare(4) + "~" + F.fare(23) + "위안", "05:30–22:31"],
+      ["지하철 2호선/10호선 (훙차오)", "훙차오역까지 8분, 시내까지 25~45분", F.fare(4) + "~" + F.fare(23) + "위안", F.hhmm(F.svc.sha.metro[0]) + "–" + F.hhmm(F.svc.sha.metro[1])],
       ["택시", "45~60분", N.taxiPL + "~" + N.taxiPH + "위안(푸둥) / " + N.taxiHL + "~" + N.taxiHH + "위안(훙차오)", "24시간"]
     ],
     s4: "4. 이동 경로, 순서대로 (푸둥, 지하철)",
     s4b: [
       "도착홀에서 地铁/Metro 표지를 따라가세요. 역은 T1과 T2 사이에 있고 터미널 안이 아닙니다. 무빙워크로 5~10분.",
       "개찰구에서 컨택리스 카드를 태그하거나 발매기에서 종이 QR 승차권을 사세요. 먼저 보안 검색이 있습니다. 가방은 벨트에, 사람은 게이트를 통과.",
-      "蟠祥路 방면 열차를 타세요. 시내 방면입니다. 일부 열차는 广兰路 종착이니 내려서 같은 승강장의 다음 열차를 기다리면 됩니다. 정상입니다.",
+      "판샹루 방면 열차를 타세요. 시내 방면입니다. 푸둥 출발은 장거리 운행이라 광란루에서 갈아탈 필요가 없습니다.",
       "내리기 전에 출구 알파벳을 정하세요. 출구는 수백 미터 떨어져 있고, 지도상 가장 가까운 출구가 도로 반대편인 경우가 많습니다."
     ],
     s5: "5. 막차 이후",
@@ -240,8 +240,8 @@ var C = {
     s7: "7. 자주 걸리는 네 가지",
     s7b: [
       "1일권은 자기부상·공항선에 쓸 수 없습니다. 1일권 " + N.pass1 + "위안, 3일권 " + N.pass3 + "위안, 지하철 전용.",
-      "공항선 역내 환승은 중춘루뿐입니다. 훙차오 T2, 징훙루, 푸둥 T1/T2에서는 나가서 다시 사야 합니다.",
-      "2호선은 중간 종착 열차가 있습니다. 열차 앞면 행선지를 확인하세요.",
+      "공항선 역내 환승은 중춘루뿐입니다. 훙차오 T2, 징훙루, 푸둥 공항역(푸둥 1·2 터미널)에서는 나가서 다시 사야 합니다.",
+      "2호선은 평일 출퇴근 시간에 단거리 열차가 있습니다. 푸둥 공항으로 갈 때는 앞면이 푸둥 1·2 터미널인 열차를 타세요.",
       "입장과 퇴장은 같은 카드로. 중간에 기기를 바꾸면 개찰구에서 막힙니다."
     ],
     s8: "8. 자주 묻는 질문",
