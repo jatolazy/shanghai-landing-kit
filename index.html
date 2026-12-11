@@ -2,6 +2,13 @@
 <html lang="en" data-fs="md">
 <head>
   <meta charset="UTF-8">
+  <!-- Defence in depth: the code already escapes input and filters href schemes.
+       CSP adds a second layer. 'unsafe-inline' on style-src is required by the
+       inline style attributes used for spacing; script-src stays strict (all
+       app scripts are local files). connect-src lists exactly the three hosts
+       the app contacts — cloud DB, OAuth relay and the email fallback — so a
+       CSP here can never silently break feedback delivery. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://shanghai-landing-kit.app.workbuddy.host https://www.workbuddy.cn https://formsubmit.co https://*.formsubmit.co; object-src 'none'; base-uri 'self'; form-action 'self' https://formsubmit.co">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#2563EB">
   <meta name="description" content="A pocket guide for foreign visitors landing in Shanghai: get online, set up payment, ride the metro, and show a Chinese address card to a driver. Works offline after one visit. English, 日本語, 한국어.">
@@ -39,7 +46,7 @@
   <script defer src="vendor/workbuddy-cloud-sdk.js"></script>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
-  <link rel="stylesheet" href="css/style.css?v=47">
+  <link rel="stylesheet" href="css/style.css?v=48">
 </head>
 <body>
   <noscript>
@@ -88,8 +95,11 @@
   <!-- ?v must match CACHE in sw.js. Without it the service worker can hand back a
        stale copy of a script whose name never changed, and a fresh release looks
        like a no-op on every device that installed the previous version. -->
-  <script src="js/i18n.js?v=47"></script>
+  <script src="js/facts.js?v=48"></script>
+  <script src="js/i18n.js?v=48"></script>
+  <script src="js/i18n.zh.js?v=48"></script>
+  <script src="js/changelog.js?v=48"></script>
   <script src="js/config.js"></script>
-  <script src="js/app.js?v=47"></script>
+  <script src="js/app.js?v=48"></script>
 </body>
 </html>
