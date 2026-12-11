@@ -616,9 +616,10 @@
     h += '<h2 style="margin-top:1.3rem">' + esc(t("ride.traps")) + "</h2>";
     ["1", "2", "3", "4"].forEach(function (n) {
       var open = state.openTrap[n];
-      h += '<div class="acc' + (open ? " open" : "") + '"><button data-act="trap" data-v="' + n + '"><span class="dot"></span><span>' +
+      h += '<div class="acc' + (open ? " open" : "") + '"><button data-act="trap" data-v="' + n +
+        '" aria-expanded="' + (!!open) + '" aria-controls="trapb' + n + '"><span class="dot"></span><span>' +
         esc(t("tr" + n + "t")) + '</span><span style="margin-left:auto;color:var(--text-secondary)">' + (open ? "\u2212" : "+") + "</span></button>" +
-        '<div class="body">' + esc(t("tr" + n + "b")) + "</div></div>";
+        '<div class="body" id="trapb' + n + '">' + esc(t("tr" + n + "b")) + "</div></div>";
     });
 
     h += sourcesBlock();
@@ -718,6 +719,15 @@
     "\u8fd9\u53f0\u673a\u5668\u4e0d\u6536\u6211\u7684\u5361",
     "\u8bf7\u5e26\u6211\u53bb\u8fd9\u4e2a\u5730\u5740"
   ];
+  /* Reverse cards: the visitor points at what the staff member just said.
+     The big line stays Chinese for the staff member to read (never translated,
+     per the same rule as PHRASES); the small line is the visitor's own language. */
+  var REV_CN = {
+    r1: "\u8bf7\u5230\u7a97\u53e3\u529e\u7406",                 // 请到窗口办理
+    r2: "\u8bf7\u6362\u4e00\u53f0\u552e\u7968\u673a",             // 请换一台售票机
+    r3: "\u8bf7\u5230\u53e6\u4e00\u4fa7\u7684\u6539\u672d",         // 请到另一侧的闸机
+    r4: "\u8bf7\u5e2e\u6211\u5145\u503c\u6216\u8865\u7968"         // 请帮我充值或补票
+  };
 
     /* Caps mirror nothing on the server (there is no server of our own), so they
      exist to keep casual input reasonable and to bound what reaches the table.
@@ -856,7 +866,9 @@ var FB_CATS = ["bug", "fact", "idea", "other"];
     h += '<h2 style="margin-top:1.3rem">' + esc(t("help.revT")) + '</h2><p class="sub">' + esc(t("help.revS")) + "</p>";
     h += '<div class="rev" style="margin-top:.6rem">';
     ["r1", "r2", "r3", "r4"].forEach(function (k, i) {
-      h += '<button class="item" data-act="toast" data-v="' + esc(t("help." + k)) + '">' +
+      /* Full-screen card, not a 3.2s toast: the whole point is handing the
+         phone to a staff member, who needs time to read the big Chinese line. */
+      h += '<button class="item" data-act="sheet" data-v="' + k + '" aria-label="' + esc(t("help." + k)) + '">' +
         '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
         BIG[["window", "machine", "gate", "topup"][i]] + "</svg><span>" + esc(t("help." + k)) + "</span></button>";
     });
@@ -989,6 +1001,11 @@ var FB_CATS = ["bug", "fact", "idea", "other"];
       var p = place();
       if (p) return { phrase: PHRASES[5], big: p.zh, sub: t("pl." + p.id) };
       return { phrase: PHRASES[5], big: state.addr, sub: t("help.p6") };
+    }
+    /* Reverse cards r1..r4: big line is Chinese for staff, small line is the
+       visitor's language. Reuses the same full-screen card as PHRASES. */
+    if (v && v.charAt(0) === "r" && REV_CN[v]) {
+      return { phrase: "", big: REV_CN[v], sub: t("help." + v) };
     }
     var i = parseInt(String(v).slice(1), 10) || 0;
     return { phrase: "", big: PHRASES[i] || "", sub: t("help.p" + (i + 1)) };
@@ -1136,6 +1153,14 @@ var FB_CATS = ["bug", "fact", "idea", "other"];
       state.addr = e.target.value.trim();
       state.mode = "";
       render();
+      return;
+    }
+    /* .gate is a div role="button": native Enter/Space activation does not
+       happen for a div, so forward it to the same click handler. */
+    if ((e.key === "Enter" || e.key === " " || e.key === "Spacebar") &&
+        e.target && e.target.getAttribute && e.target.getAttribute("data-act") === "gate") {
+      e.preventDefault();
+      e.target.click();
     }
   });
 
