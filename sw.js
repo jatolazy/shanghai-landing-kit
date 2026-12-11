@@ -1,11 +1,21 @@
-var CACHE = "slk-v47";
+var CACHE = "slk-v48";
+/* The version number is derived from CACHE so bump.js (which updates CACHE and
+   the index.html ?v= tags together) keeps this file in sync automatically. */
+var VER = (CACHE.match(/v(\d+)/) || [])[1] || "";
+/* Versioned assets are cached under their exact ?v= URL: the version IS the
+   invalidation signal. This is why the SWR branch below must NOT ignoreSearch
+   for scripts — doing so would serve v47 content to a v48 request forever. */
+function vp(p) { return VER ? p + "?v=" + VER : p; }
 var ASSETS = [
   "./",
   "./index.html",
-  "./css/style.css",
-  "./js/i18n.js",
+  vp("./css/style.css"),
+  vp("./js/facts.js"),
+  vp("./js/i18n.js"),
+  vp("./js/i18n.zh.js"),
+  vp("./js/changelog.js"),
   "./js/config.js",
-  "./js/app.js",
+  vp("./js/app.js"),
   "./vendor/workbuddy-cloud-sdk.js",
   "./manifest.json",
   "./icons/icon.svg",
@@ -38,10 +48,9 @@ function usable(res) {
   return res && res.status !== 403 && res.status !== 404 && res.status < 500;
 }
 
-/* index.html requests scripts with a ?v=NN cache-buster, but ASSETS are
-   precached without it. caches.match() does NOT ignore the query by default,
-   so a cold offline start (no HTTP disk cache) would miss the precached copy
-   and blank the page. ignoreSearch makes the ?v= request hit the plain key. */
+/* ignoreSearch is used ONLY as a safety net for navigation (index.html has no
+   ?v=) and for unversioned images. Versioned scripts must match exactly — see
+   the note above vp(). */
 function fromCache(req) {
   return caches.match(req, { ignoreSearch: true }).then(function (cached) {
     return cached || (req.mode === "navigate" ? caches.match("./index.html") : undefined);
@@ -61,6 +70,8 @@ function withTimeout(promise, ms) {
   });
 }
 
+/* Documents: network-first with a timeout, so a fresh deploy is seen at once
+   but a slow airport network still yields to the cached copy after 2.5 s. */
 function networkFirst(e) {
   return withTimeout(fetch(e.request), NET_TIMEOUT).then(function (res) {
     if (res && res.__netError) return fromCache(e.request);
@@ -76,15 +87,33 @@ function networkFirst(e) {
   });
 }
 
+/* Scripts, styles and the SDK: stale-while-revalidate. Hand over the cached
+   copy immediately (fast first paint on slow Wi-Fi), refresh in the background
+   for next time. The cache key includes ?v=, so an incremented version always
+   misses the old cache and pulls the new build — freshness does not regress. */
+function staleWhileRevalidate(e) {
+  var req = e.request;
+  return caches.match(req).then(function (cached) {
+    var updating = fetch(req).then(function (res) {
+      if (res && res.status === 200) {
+        var copy = res.clone();
+        caches.open(CACHE).then(function (c) { c.put(req, copy); });
+      }
+      return res;
+    }).catch(function () { return null; });
+    if (cached) return cached;            /* serve now, refresh next visit */
+    return updating.then(function (res) { return res || fromCache(req); });
+  });
+}
+
 self.addEventListener("fetch", function (e) {
   if (e.request.method !== "GET") return;
   var url = e.request.url;
   var isDoc = e.request.mode === "navigate";
-  var isLiveConfig = url.indexOf("config.js") > -1 || url.indexOf("i18n.js") > -1 || url.indexOf("app.js") > -1 || url.indexOf("style.css") > -1 || url.indexOf("workbuddy-cloud-sdk.js") > -1;
-  if (isLiveConfig || isDoc) {
-    e.respondWith(networkFirst(e));
-    return;
-  }
+  var isLiveConfig = url.indexOf("config.js") > -1 || url.indexOf("facts.js") > -1 || url.indexOf("i18n.js") > -1 || url.indexOf("i18n.zh.js") > -1 || url.indexOf("changelog.js") > -1 || url.indexOf("app.js") > -1 || url.indexOf("style.css") > -1 || url.indexOf("workbuddy-cloud-sdk.js") > -1;
+  if (isDoc) { e.respondWith(networkFirst(e)); return; }
+  if (isLiveConfig) { e.respondWith(staleWhileRevalidate(e)); return; }
+  /* Images and icons: cache-first, still tolerant of a stray query string. */
   e.respondWith(
     caches.match(e.request, { ignoreSearch: true }).then(function (cached) {
       if (cached) return cached;
