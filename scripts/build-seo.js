@@ -23,7 +23,13 @@ if (!/^https?:\/\/[A-Za-z0-9.-]+(?::\d+)?(\/[A-Za-z0-9._~\-\/]*)?$/.test(BASE)) 
   process.exit(1);
 }
 var ROOT = path.resolve(__dirname, "..");
-var CHECKED = "10 December 2026";
+/* Single source of truth for the "facts checked on" date. The human form is
+   used in the disclaimer, the ISO form in sitemap <lastmod>. Change this once. */
+var CHECKED_ISO = "2026-12-10";
+var MONTHS = ["January", "February", "March", "April", "May", "June", "July",
+  "August", "September", "October", "November", "December"];
+var _cd = new Date(CHECKED_ISO + "T00:00:00Z");
+var CHECKED = _cd.getUTCDate() + " " + MONTHS[_cd.getUTCMonth()] + " " + _cd.getUTCFullYear();
 
 /* Facts below are the same ones the app ships. Source list at the bottom. */
 var C = {
@@ -385,7 +391,7 @@ var CSS = [
 });
 
 var urls = ["en", "ja", "ko"].map(function (l) {
-  return "  <url>\n    <loc>" + BASE + "/" + l + "/</loc>\n    <lastmod>2026-12-10</lastmod>\n" +
+  return "  <url>\n    <loc>" + BASE + "/" + l + "/</loc>\n    <lastmod>" + CHECKED_ISO + "</lastmod>\n" +
     "    <changefreq>monthly</changefreq>\n    <priority>" + (l === "en" ? "1.0" : "0.9") + "</priority>\n  </url>";
 }).join("\n");
 fs.writeFileSync(path.join(ROOT, "sitemap.xml"),
