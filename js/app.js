@@ -35,6 +35,18 @@
     topup: '<rect x="5" y="14" width="25" height="19" rx="3.2"/><path d="M5 20.5h25"/><circle cx="35" cy="33" r="8.5"/><path d="M35 29.4v7.2M31.4 33h7.2"/>'
   };
 
+  /* 24x24 pictograms for the point-at-the-screen grid (F-2). Same family as
+     ICON/SM: 1.7 stroke, round caps. */
+  var PBICON = {
+    gate: '<path d="M5 4v16M19 4v16"/><path d="M19 12h5"/><path d="M21.5 9.5 24 12l-2.5 2.5"/>',
+    card: '<rect x="2.5" y="6" width="19" height="12" rx="2.4"/><path d="M2.5 10h19"/><path d="M6 14.5h4"/>',
+    machine: '<rect x="6" y="3" width="12" height="18" rx="2.4"/><rect x="9" y="6" width="6" height="4" rx="1"/><path d="M9 14h6M9 17h3"/>',
+    exit: '<path d="M13 4.5H6.5A1.5 1.5 0 0 0 5 6v12a1.5 1.5 0 0 0 1.5 1.5H13"/><path d="M11 12h9"/><path d="M17 9l3 3-3 3"/>',
+    topup: '<rect x="2.5" y="6" width="13" height="9" rx="2"/><path d="M2.5 9h13"/><circle cx="18" cy="16.5" r="4.6"/><path d="M18 14v5M15.5 16.5h5"/>',
+    metro: '<rect x="6.5" y="4" width="11" height="11.4" rx="3"/><path d="M6.5 10h11"/><path d="M9.3 19.6 10.3 15.4M14.7 19.6 13.7 15.4"/>',
+    window: '<path d="M5 20V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v12"/><circle cx="12" cy="13" r="2.4"/><path d="M4 20h16"/>'
+  };
+
   var AIRPORTS = [
     { id: "pvg", name: "Pudong T1/T2" },
     { id: "sha", name: "Hongqiao T1/T2" }
@@ -64,7 +76,11 @@
      Airport Link Line launch notice — see the Sources block on the Ride tab.
      These move. The banner exists so the app never offers a train that
      stopped running an hour ago. */
-  var SVC = {
+  /* Service windows now live in facts.js (single source of truth shared with
+     the SEO build and the unit tests). Fallback keeps a forked copy working if
+     facts.js was not loaded. */
+  var F = window.FACTS || null;
+  var SVC = F ? F.svc : {
     pvg: { metro: [360, 1350], maglev: [422, 1302], link: [360, 1320], night: [1380, 1770] },
     sha: { metro: [330, 1351], link: [345, 1320] }
   };
@@ -85,21 +101,32 @@
       return d.getHours() * 60 + d.getMinutes();
     }
   }
+  /* Pure helpers delegate to facts.js so the app, the static pages and the
+     unit tests all execute the same implementation. Local fallbacks keep the
+     file runnable in isolation (e.g. a fork that skipped the script tag). */
   function hhmm(mins) {
+    if (F && F.hhmm) return F.hhmm(mins);
     var m = ((mins % 1440) + 1440) % 1440;
     var h = Math.floor(m / 60), r = m % 60;
     return (h < 10 ? "0" : "") + h + ":" + (r < 10 ? "0" : "") + r;
   }
   /* open | closing (under 45 min left) | shut. Handles windows past midnight. */
   function svcState(w, now) {
+    if (F && F.svcState) return F.svcState(w, now);
     if (!w) return "shut";
     var a = w[0], b = w[1], t = now;
-    var inside = b > a ? (t >= a && t <= b) : (t >= a || t <= b);
+    var crosses = b <= a;
+    var inside = crosses ? (t >= a || t <= b) : (t >= a && t <= b);
     if (!inside) return "shut";
-    var left = b > a ? b - t : (b + 1440 - t);
+    var left = crosses ? (t >= a ? b + 1440 - t : b - t) : (b - t);
     return left <= 45 ? "closing" : "open";
   }
 
+  /* DELIBERATE DESIGN RULE — do not "fix" by localizing these option labels.
+     The o[] first field is the literal text printed on a real Shanghai ticket
+     machine screen; the visitor must learn to recognize it. Only the helper
+     subtitles (sim.h*) and the surrounding questions are translated. This is
+     the product's differentiator, not a missed translation. See README. */
   var SIM = [
     { q: "sim.s1", h: "sim.s1h", o: [["English", "", 1], ["\u65e5\u672c\u8a9e", "", 1], ["\u4e2d\u6587", "", 1]] },
     { q: "sim.s2", h: "sim.s2h", o: [["Metro Line 2", "sim.h1", 1], ["Maglev", "sim.h2", 0], ["Airport Link", "sim.h3", 0]] },
@@ -112,7 +139,7 @@
   var FS = ["md", "lg", "xl"];
   /* Single source of truth for the supported UI languages. Anything read from a
      query string or localStorage is validated against this, never substring-matched. */
-  var LANGS = ["en", "ja", "ko"];
+  var LANGS = ["en", "ja", "ko", "zh"];
 
   var state = {
     lang: "en",
@@ -153,6 +180,10 @@
   function t(k) {
     var e = window.I18N[k];
     if (!e) return k;
+    /* Chinese is an overlay (js/i18n.zh.js) rather than a fourth column so the
+       three visitor languages stay reviewable; a key missing there falls back
+       to English, never to an empty label. */
+    if (state.lang === "zh" && window.I18N_ZH && window.I18N_ZH[k]) return window.I18N_ZH[k];
     return e[state.lang] || e.en;
   }
   function esc(s) {
@@ -175,6 +206,7 @@
     return s.length > max ? s.slice(0, max) : s;
   }
   function fare(km) {
+    if (F && F.fare) return F.fare(km);
     var e = [[4, 3], [8, 4], [12, 5], [16, 6], [23, 7], [30, 8], [40, 9], [50, 10]];
     for (var i = 0; i < e.length; i++) if (km <= e[i][0]) return e[i][1];
     return 10 + Math.ceil((km - 50) / 15);
@@ -183,7 +215,12 @@
     return '<p class="foot">' + esc(t("trust.a")) + "<br>" + esc(t("trust.b")) + "</p>";
   }
   function facts() {
-    return '<p class="foot">' + esc(t("home.facts")) + "</p>" + trust();
+    /* "Something wrong on this page?" belongs where the reader notices the
+       error, not only at the bottom of Help. Opens feedback pre-filed as a
+       fact correction tagged with the source screen. */
+    return '<p class="foot">' + esc(t("home.facts")) + " \u00b7 " +
+      '<button class="linkbtn" data-act="report" data-v="' + esc(state.tab) + '">' + esc(t("fb.report")) + "</button> \u00b7 " +
+      '<button class="linkbtn" data-act="changelog">' + esc(t("log.open")) + "</button></p>" + trust();
   }
   /* small inline note: pictogram + heading + one sentence */
   function tip(icon, tk, bk) {
@@ -387,9 +424,14 @@
       }
       h += "</div>";
       if (s.how && state.online) {
-        h += '<div class="card flat" style="margin:.5rem 0 .6rem">' +
-          '<ol class="steps" style="margin:0"><li>' + esc(t("on.a")) + "</li><li>" + esc(t("on.b")) +
-          "</li><li>" + esc(t("on.c")) + "</li></ol></div>";
+        /* F-1: "get online" is the very first thing that must work on landing,
+           so it opens into three titled blocks (Wi-Fi / eSIM / SIM) with the
+           one caveat that matters, not three terse lines. */
+        h += '<div class="netblock">' +
+          '<div class="netitem"><p class="netT">' + esc(t("net.wifiT")) + '</p><p class="netB">' + esc(t("net.wifiB")) + "</p></div>" +
+          '<div class="netitem"><p class="netT">' + esc(t("net.esimT")) + '</p><p class="netB">' + esc(t("net.esimB")) + "</p></div>" +
+          '<div class="netitem"><p class="netT">' + esc(t("net.simT")) + '</p><p class="netB">' + esc(t("net.simB")) + "</p></div>" +
+          '<p class="hint">' + esc(t("net.stepT")) + "</p></div>";
       }
     });
     h += "</div>";
@@ -432,6 +474,17 @@
     }
     h += '<button class="btn primary block" style="margin-top:.7rem" data-act="sheet" data-v="dest">' +
       esc(t("ride.show")) + "</button></div>";
+    /* F-3 last leg: copy the Chinese address, or jump into Amap. No per-station
+       exit letters here — those must be verified station by station, and a
+       guessed letter sends people to the wrong side of a six-lane road. */
+    var zh = p ? p.zh : state.addr;
+    if (zh) {
+      var amap = "https://uri.amap.com/search?keyword=" + encodeURIComponent(zh);
+      h += '<div class="lastleg"><button class="btn sm" data-act="copyaddr" data-v="' + esc(zh) + '">' +
+        esc(t("ride.copyAddr")) + '</button>' +
+        '<a class="btn sm" href="' + esc(safeUrl(amap)) + '" target="_blank" rel="noopener">' + esc(t("ride.amap")) + "</a></div>" +
+        '<p class="hint">' + esc(t("ride.amapNote")) + "</p>";
+    }
     return h;
   }
 
@@ -611,6 +664,22 @@
     /* The exit-sign photo belongs to the last step, so it sits right after them. */
     h += photo("exit");
 
+    /* F-5 platform-direction card: getting on the wrong train is the hardest
+       mistake to self-diagnose, and the terminus on the front board is the only
+       cue. Text differs by airport because the direction sign does. */
+    if (available.length) {
+      h += '<div class="card flat" style="margin-top:.9rem"><p class="card-t">' + esc(t("ride.platT")) + "</p>" +
+        '<p class="card-s">' + esc(state.airport === "pvg" ? t("ride.platPvg") : t("ride.platSha")) + "</p></div>";
+    }
+
+    /* F-9 "remind me to get off" card — a departure-side phrase, not a problem.
+       The big Chinese line carries the station name so a seat neighbour or the
+       conductor can act on it. */
+    h += '<div class="card flat" style="margin-top:.9rem"><p class="card-t">' + esc(t("ride.remind")) + "</p>" +
+      '<p class="card-s">' + esc(t("ride.remindCn")) + " \u00b7 " + esc(p ? p.st : "") + "</p>" +
+      '<button class="btn sm" style="margin-top:.6rem" data-act="sheet" data-v="remind">' +
+      esc(t("ride.remind")) + "</button></div>";
+
     h += taxiBlock();
 
     h += '<h2 style="margin-top:1.3rem">' + esc(t("ride.traps")) + "</h2>";
@@ -735,6 +804,20 @@
   var FB_LIMITS = { msg: 800, contact: 120 };
 var FB_CATS = ["bug", "fact", "idea", "other"];
 
+  /* F-2 "point at the screen": the visitor cannot describe the problem in
+     words, so they pick the picture that matches and get one action plus a
+     Chinese card. Pure SVG, works offline. cn = big Chinese line for staff. */
+  var PROBLEMS = [
+    { ic: "gate",    t: "pb.gateT",    a: "pb.gateA",    cn: "\u95f8\u673a\u6253\u4e0d\u5f00\uff0c\u8bf7\u5e2e\u6211\u770b\u4e00\u4e0b" },
+    { ic: "card",    t: "pb.balT",     a: "pb.balA",     cn: "\u6211\u7684\u5361\u4f59\u989d\u4e0d\u8db3\uff0c\u8bf7\u544a\u8bc9\u6211\u600e\u4e48\u5145\u503c" },
+    { ic: "card",    t: "pb.cardT",    a: "pb.cardA",    cn: "\u8fd9\u53f0\u673a\u5668\u4e0d\u6536\u6211\u7684\u5361" },
+    { ic: "machine", t: "pb.swallowT", a: "pb.swallowA", cn: "\u6211\u7684\u7968\u88ab\u673a\u5668\u541e\u4e86\uff0c\u8bf7\u5e2e\u6211" },
+    { ic: "exit",    t: "pb.lostT",    a: "pb.lostA",    cn: "\u6211\u8ff7\u8def\u4e86\uff0c\u8bf7\u5e2e\u6211\u6307\u8def" },
+    { ic: "topup",   t: "pb.topupT",   a: "pb.topupA",   cn: "\u6211\u8981\u5145\u503c\uff0c\u8bf7\u5e2e\u6211" },
+    { ic: "metro",   t: "pb.passedT",  a: "pb.passedA",  cn: "\u6211\u5750\u8fc7\u7ad9\u4e86\uff0c\u8bf7\u5e2e\u6211\u56de\u53bb" },
+    { ic: "window",  t: "pb.readT",    a: "pb.readA",    cn: "\u6211\u770b\u4e0d\u61c2\u5c4f\u5e55\uff0c\u8bf7\u5e2e\u6211" }
+  ];
+
   function renderFeedbackForm() {
     var f = state.fb;
     var cfg = window.SLK_CONFIG || {};
@@ -756,6 +839,11 @@ var FB_CATS = ["bug", "fact", "idea", "other"];
       '<div class="fld"><label for="fbMail">' + esc(t("fb.contactT")) +
       ' <span class="hint">' + esc(t("fb.contactPh")) + "</span></label>" +
       '<input type="email" id="fbMail" data-fbfield="contact" maxlength="' + FB_LIMITS.contact + '" autocomplete="email" inputmode="email" value="' + esc(f.contact) + '"></div>' +
+      /* Honeypot: positioned off-screen, aria-hidden and tab-disabled. Humans
+         never see or fill it; a naive bot fills every input and is silently
+         dropped at submit time. */
+      '<div class="hp-field" aria-hidden="true">' +
+      '<input id="fbHp" type="text" data-fbfield="hp" tabindex="-1" autocomplete="off" placeholder="Website"></div>' +
       '<button class="btn primary block" data-act="fbsend"' + (f.busy ? " disabled" : "") + ">" +
       esc(f.busy ? t("fb.sending") : t("fb.send")) + "</button>" +
       '<p class="fbnote">' + esc(t("fb.privacy")) + "</p>" +
@@ -781,6 +869,34 @@ var FB_CATS = ["bug", "fact", "idea", "other"];
       });
       return window.__slkCloud;
     } catch (e) { return null; }
+  }
+
+  /* ---------- anonymous usage counters (O-13) ----------
+     Four events only, no device fingerprint, no IP stored, no cross-site ID.
+     A random session id ties events within one visit so a "practice completion
+     rate" is computable; it dies with the tab. Every write is best-effort: a
+     failed counter must never block the app or surface an error. Fire-and-forget. */
+  var TRACKED = {};
+  function sessionId() {
+    try {
+      var s = sessionStorage.getItem("slk_sid");
+      if (!s) {
+        s = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() :
+          "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+        sessionStorage.setItem("slk_sid", s);
+      }
+      return s;
+    } catch (e) { return null; }
+  }
+  function track(event) {
+    if (TRACKED[event]) return;   /* one row per event per session */
+    TRACKED[event] = true;
+    var cloud = getCloud();
+    if (!cloud || !cloud.database) return;
+    try {
+      cloud.database.from("events").insert({ event: event, lang: state.lang, session_id: sessionId() })
+        .catch(function () {});
+    } catch (e) {}
   }
 
   /* Fallback: forward by email if the cloud write fails. */
@@ -817,6 +933,21 @@ var FB_CATS = ["bug", "fact", "idea", "other"];
 
   function sendFeedback(btn) {
     var f = state.fb;
+    /* Honeypot filled = bot. Pretend it worked so the bot stops retrying, but
+       send nothing. Never reveal the mechanism to the caller. */
+    if (f.hp) {
+      state.fb = { cat: "bug", msg: "", contact: "", busy: false };
+      var hc = document.getElementById("fbCard");
+      if (hc) hc.innerHTML = renderFeedbackForm().replace(/^<section[^>]*>/, "").replace(/<\/section>$/, "");
+      toast(t("fb.ok"));
+      return;
+    }
+    /* 60-second local cooldown: stops an impatient human (or a simple script)
+       from firing the anonymous INSERT repeatedly. Server-side RLS still
+       permits INSERT by design; this is the client-side courtesy layer. */
+    var last = 0;
+    try { last = parseInt(localStorage.getItem("slk_fb_last") || "0", 10) || 0; } catch (e) {}
+    if (Date.now() - last < 60000) { toast(t("fb.cooldown")); return; }
     if (!navigator.onLine) { toast(t("fb.offline")); return; }
     /* maxlength keeps honest typing within bounds; a paste or scripted insert
        does not fire it, so the cap is enforced again here. */
@@ -827,12 +958,13 @@ var FB_CATS = ["bug", "fact", "idea", "other"];
     var card = document.getElementById("fbCard");
     if (card) card.innerHTML = renderFeedbackForm().replace(/^<section[^>]*>/, "").replace(/<\/section>$/, "");
 
-    var row = { type: f.cat, message: msg, language: state.lang, page: clamp(state.tab, 32) };
+    var row = { type: f.cat, message: msg, language: state.lang, page: clamp(f.page || state.tab, 32) };
     var contact = clamp((f.contact || "").trim(), FB_LIMITS.contact);
     if (contact) row.contact = contact;
 
     var done = function (ok) {
       if (ok) {
+        try { localStorage.setItem("slk_fb_last", String(Date.now())); } catch (e) {}
         state.fb = { cat: "bug", msg: "", contact: "", busy: false };
         toast(t("fb.ok"));
       } else {
@@ -873,6 +1005,17 @@ var FB_CATS = ["bug", "fact", "idea", "other"];
         BIG[["window", "machine", "gate", "topup"][i]] + "</svg><span>" + esc(t("help." + k)) + "</span></button>";
     });
     h += "</div>";
+
+    /* F-2 point-at-the-screen: pick the picture, get one action + a Chinese card. */
+    h += '<h2 style="margin-top:1.3rem">' + esc(t("pb.title")) + '</h2><p class="sub">' + esc(t("pb.sub")) + "</p>";
+    h += '<div class="pbgrid">';
+    PROBLEMS.forEach(function (p, i) {
+      h += '<button class="pbitem" data-act="problem" data-v="' + i + '">' +
+        '<span class="pbic">' + svg(PBICON[p.ic], "100%", 1.6) + "</span>" +
+        "<span>" + esc(t(p.t)) + "</span></button>";
+    });
+    h += "</div>";
+
     h += '<div style="margin-top:1.1rem"><div class="hot"><span class="k">' + esc(t("help.hotK")) + '</span><span class="v">' + esc(t("help.hotV")) + '</span></div>' +
       '<div class="hot"><span class="k">' + esc(t("help.cenK")) + '</span><span class="v">' + esc(t("help.cenV")) + "</span></div></div>";
     h += '<div class="card flat" style="margin-top:1.1rem"><p class="card-t">' + esc(t("share.cardT")) + "</p>" +
@@ -930,6 +1073,47 @@ var FB_CATS = ["bug", "fact", "idea", "other"];
       }).join("") + "</ul></div>";
   }
 
+  /* ---------- modal focus management ----------
+     A full-screen card claims to be a dialog (role="dialog" aria-modal), so the
+     background must actually be inert: not tabbable, not scrollable, and focus
+     returns to whatever opened it when the dialog closes. Without this, a
+     screen-reader user can Tab into the page behind the card. */
+  var modalReturnFocus = null;
+  function lockBackground() {
+    if (modalReturnFocus) return; /* already locked by another dialog */
+    modalReturnFocus = document.activeElement;
+    var app = document.getElementById("app");
+    if (app) app.setAttribute("inert", "");
+    document.body.style.overflow = "hidden";
+  }
+  function unlockBackground() {
+    var app = document.getElementById("app");
+    if (app) app.removeAttribute("inert");
+    document.body.style.overflow = "";
+    var back = modalReturnFocus;
+    modalReturnFocus = null;
+    if (back && typeof back.focus === "function" && document.contains(back)) {
+      try { back.focus({ preventScroll: true }); } catch (e) { back.focus(); }
+    }
+  }
+  /* Wake Lock: the core action is handing the phone over, screen up. A phone
+     that dims after 30 s defeats it. Best-effort — iOS Safari does not support
+     the API, so it degrades to a one-time hint instead of failing. */
+  var wakeLock = null;
+  function acquireWake() {
+    try {
+      if ("wakeLock" in navigator && navigator.wakeLock.request) {
+        navigator.wakeLock.request("screen").then(function (l) { wakeLock = l; }).catch(function () {});
+      } else if (!sessionStorage.getItem("slk_wakehint")) {
+        sessionStorage.setItem("slk_wakehint", "1");
+        toast(t("sheet.wakeHint"));
+      }
+    } catch (e) {}
+  }
+  function releaseWake() {
+    if (wakeLock) { try { wakeLock.release(); } catch (e) {} wakeLock = null; }
+  }
+
   /* ---------- share ---------- */
 
   /* Share the URL you are actually on: the two entry points (the share-code
@@ -961,6 +1145,86 @@ var FB_CATS = ["bug", "fact", "idea", "other"];
       navigator.clipboard.writeText(url).then(function () { toast(t("share.copied")); }, legacyCopy);
     } else legacyCopy();
   }
+  /* Generic copy for the "copy Chinese address" button (F-3). Falls back to a
+     temporary textarea + execCommand on browsers without the async clipboard
+     API, which is still common in older in-app WebViews. */
+  function copyText(text, okMsg) {
+    var s = String(text || "");
+    if (!s) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(s).then(function () { toast(okMsg); }, function () { legacyCopyText(s, okMsg); });
+    } else legacyCopyText(s, okMsg);
+  }
+  function legacyCopyText(s, okMsg) {
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = s; ta.setAttribute("readonly", ""); ta.style.position = "absolute"; ta.style.left = "-9999px";
+      document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta);
+      toast(okMsg);
+    } catch (e) { toast(t("share.copyfail")); }
+  }
+  /* F-8 share card: draw the "first 30 minutes" as an image, locally, with no
+     personal data. Shares via the native sheet when file-sharing is supported,
+     otherwise falls back to a download. All drawing is on a detached canvas. */
+  function makeShareCard() {
+    try {
+      var W = 1080, H = 1080, pad = 96;
+      var cv = document.createElement("canvas");
+      cv.width = W; cv.height = H;
+      var g = cv.getContext("2d");
+      if (!g) { toast(t("card.fail")); return; }
+      g.fillStyle = "#0E1117"; g.fillRect(0, 0, W, H);
+      g.fillStyle = "#7AA2FF"; g.fillRect(0, 0, W, 10);
+      g.fillStyle = "#F2F5F9"; g.font = "700 64px -apple-system, system-ui, sans-serif";
+      wrapText(g, t("card.title"), pad, 200, W - pad * 2, 78);
+      g.fillStyle = "#B6C0CF"; g.font = "400 40px -apple-system, system-ui, sans-serif";
+      g.fillText(t("brand.title"), pad, H - 180);
+      g.fillStyle = "#7AA2FF"; g.font = "600 34px -apple-system, system-ui, sans-serif";
+      g.fillText(new URL(shareUrl()).host + new URL(shareUrl()).pathname, pad, H - 120);
+      var steps = [["s0", t("home.s1")], ["s1", t("home.s2")], ["s2", t("home.s3")]];
+      var y0 = 340;
+      steps.forEach(function (s, i) {
+        var done = !!state.done[s[0]];
+        var y = y0 + i * 130;
+        g.beginPath(); g.arc(pad + 30, y, 30, 0, Math.PI * 2);
+        g.fillStyle = done ? "#7FD39B" : "#2C3442"; g.fill();
+        if (done) { g.fillStyle = "#0E1117"; g.font = "700 34px system-ui"; g.fillText("\u2713", pad + 18, y + 12); }
+        g.fillStyle = "#F2F5F9"; g.font = "500 46px -apple-system, system-ui, sans-serif";
+        g.fillText(s[1], pad + 90, y + 16);
+      });
+      var blob = null;
+      if (cv.toBlob) {
+        cv.toBlob(function (b) { afterBlob(b); }, "image/png");
+        return;
+      }
+      toast(t("card.fail"));
+    } catch (e) { toast(t("card.fail")); }
+
+    function wrapText(g2, text, x, y, maxW, lh) {
+      var words = String(text).split(" "), line = "", yy = y;
+      words.forEach(function (w) {
+        var test = line ? line + " " + w : w;
+        if (g2.measureText(test).width > maxW && line) { g2.fillText(line, x, yy); line = w; yy += lh; }
+        else line = test;
+      });
+      if (line) g2.fillText(line, x, yy);
+    }
+    function afterBlob(b) {
+      if (!b) { toast(t("card.fail")); return; }
+      var file = null;
+      try { file = new File([b], "shanghai-landing.png", { type: "image/png" }); } catch (e) {}
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: t("card.title") }).catch(function () {});
+      } else {
+        var url = URL.createObjectURL(b);
+        var a = document.createElement("a");
+        a.href = url; a.download = "shanghai-landing.png";
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      }
+    }
+  }
+
   function nativeShare() {
     if (!navigator.share) { copyShare(); return; }
     navigator.share({ title: t("share.title"), text: t("share.text"), url: shareUrl() })
@@ -977,24 +1241,34 @@ var FB_CATS = ["bug", "fact", "idea", "other"];
       '<p class="sh-s">' + esc(t("share.s")) + "</p>" +
       (hasNative ? '<button class="btn primary block" data-act="sharenative">' + esc(t("share.native")) + "</button>" : "") +
       '<button class="btn block' + (hasNative ? "" : " primary") + '" data-act="sharecopy">' + esc(t("share.copy")) + "</button>" +
+      '<button class="btn block" data-act="sharecard">' + esc(t("card.make")) + "</button>" +
       '<div class="sh-qr"><img src="' + qrSrc() + '" alt="" width="168" height="168" loading="lazy">' +
       '<p class="cap">' + esc(t("share.qr")) + "</p></div>" +
       '<input class="sh-url" type="text" readonly value="' + esc(url) + '" aria-label="' + esc(t("share.copy")) + '">' +
       '<p class="hint">' + esc(t("share.note")) + "</p></div>";
+    lockBackground();
     el.hidden = false;
     var x = el.querySelector(".sheet-x");
     if (x) x.focus();
   }
   function closeShare() {
     var el = document.getElementById("shsheet");
-    if (!el) return;
+    if (!el || el.hidden) return;
     el.hidden = true;
     el.innerHTML = "";
+    unlockBackground();
   }
 
   /* Full-screen card: the whole point of a Chinese phrase is handing the
      phone over, so it has to fill the screen at arm's length. */
   function sheetContent(v) {
+    if (v === "remind") {
+      var pp = place();
+      var stName = pp ? pp.st : "";
+      /* Big Chinese line for a seat neighbour / conductor; small line in the
+         visitor's own language describes the same request. */
+      return { phrase: "", big: "\u8bf7\u63d0\u9192\u6211\u5728" + stName + "\u4e0b\u8f66", sub: t("ride.remind") + " \u00b7 " + stName };
+    }
     if (v === "dest") {
       /* The phrase on this card is read by the driver, so it must stay
          Chinese whatever the visitor's interface language is. */
@@ -1011,16 +1285,65 @@ var FB_CATS = ["bug", "fact", "idea", "other"];
     return { phrase: "", big: PHRASES[i] || "", sub: t("help.p" + (i + 1)) };
   }
 
+  /* F-2: the picked problem opens a card with (1) the one action, in the
+     visitor's language, and (2) the Chinese line to show staff. Big Chinese
+     stays Chinese for the staff member, same rule as PHRASES. */
+  function openProblem(i) {
+    var p = PROBLEMS[i];
+    if (!p) return;
+    var el = document.getElementById("sheet");
+    if (!el) return;
+    track("sheet_open");
+    el.innerHTML = '<div class="sheet-panel" role="dialog" aria-modal="true" aria-label="' + esc(t(p.t)) + '">' +
+      '<button class="sheet-x" data-act="sheetclose" aria-label="' + esc(t("sheet.close")) + '">&#10005;</button>' +
+      '<p class="sheet-ph">' + esc(t(p.a)) + "</p>" +
+      '<p class="sheet-big">' + esc(p.cn) + "</p>" +
+      '<p class="sheet-note">' + esc(t("sheet.driver")) + "</p></div>";
+    lockBackground();
+    acquireWake();
+    el.hidden = false;
+    el.classList.add("on");
+    var x = el.querySelector(".sheet-x");
+    if (x) x.focus();
+  }
+
+  /* F-7 changelog: a scannable list of fare/time re-checks. Lighter than a full
+     card (no wake lock needed — the reader is not hand-of-phone to anyone). */
+  function openChangelog() {
+    var el = document.getElementById("sheet");
+    if (!el) return;
+    var log = window.CHANGELOG || [];
+    var items = log.map(function (e) {
+      var line = e[state.lang] || e.en;
+      var src = e.src ? ' <a class="logsrc" href="' + esc(safeUrl(e.src)) + '" target="_blank" rel="noopener">' + esc(t("log.src")) + " &#8599;</a>" : "";
+      return '<li class="logitem"><span class="logdate mono">' + esc(e.date) + "</span>" +
+        '<span class="logtext">' + esc(line) + src + "</span></li>";
+    }).join("");
+    el.innerHTML = '<div class="sheet-panel logpanel" role="dialog" aria-modal="true" aria-label="' + esc(t("log.title")) + '">' +
+      '<button class="sheet-x" data-act="sheetclose" aria-label="' + esc(t("sheet.close")) + '">&#10005;</button>' +
+      '<p class="sheet-ph">' + esc(t("log.title")) + "</p>" +
+      '<p class="sheet-sub" style="margin-top:.2rem">' + esc(t("log.sub")) + "</p>" +
+      '<ul class="loglist">' + items + "</ul></div>";
+    lockBackground();
+    el.hidden = false;
+    el.classList.add("on");
+    var x = el.querySelector(".sheet-x");
+    if (x) x.focus();
+  }
+
   function openSheet(v) {
     var c = sheetContent(v);
     var el = document.getElementById("sheet");
     if (!el) return;
+    track("sheet_open");
     el.innerHTML = '<div class="sheet-panel" role="dialog" aria-modal="true" aria-label="' + esc(c.big) + '">' +
       '<button class="sheet-x" data-act="sheetclose" aria-label="' + esc(t("sheet.close")) + '">&#10005;</button>' +
       (c.phrase ? '<p class="sheet-ph">' + esc(c.phrase) + "</p>" : "") +
       '<p class="sheet-big">' + esc(c.big) + "</p>" +
       (c.sub ? '<p class="sheet-sub">' + esc(c.sub) + "</p>" : "") +
       '<p class="sheet-note">' + esc(t("sheet.driver")) + "</p></div>";
+    lockBackground();
+    acquireWake();
     el.hidden = false;
     el.classList.add("on");
     var x = el.querySelector(".sheet-x");
@@ -1028,10 +1351,12 @@ var FB_CATS = ["bug", "fact", "idea", "other"];
   }
   function closeSheet() {
     var el = document.getElementById("sheet");
-    if (!el) return;
+    if (!el || el.hidden) return;
     el.classList.remove("on");
     el.hidden = true;
     el.innerHTML = "";
+    releaseWake();
+    unlockBackground();
   }
 
   function applyFs() {
@@ -1063,7 +1388,7 @@ var FB_CATS = ["bug", "fact", "idea", "other"];
         ICON[k] + "</svg><span>" + esc(t("nav." + k)) + "</span></button>";
     }).join("");
     var lb = document.getElementById("langBar");
-    lb.innerHTML = [["en", "English"], ["ja", "\u65e5\u672c\u8a9e"], ["ko", "\ud55c\uad6d\uc5b4"]].map(function (l) {
+    lb.innerHTML = [["en", "English"], ["ja", "\u65e5\u672c\u8a9e"], ["ko", "\ud55c\uad6d\uc5b4"], ["zh", "\u4e2d\u6587"]].map(function (l) {
       return '<button class="langchip' + (state.lang === l[0] ? " on" : "") + '" data-act="lang" data-v="' + l[0] + '" lang="' + l[0] + '" aria-pressed="' + (state.lang === l[0]) + '">' + l[1] + "</button>";
     }).join("");
     if (pg) pg.scrollTop = 0;
@@ -1071,6 +1396,8 @@ var FB_CATS = ["bug", "fact", "idea", "other"];
 
   function goTab(k) {
     state.tab = k;
+    if (k === "practice") track("practice_open");
+    if (k === "help") track("help_open");
     render();
     announce(t("nav." + k));
     var h1 = document.querySelector("#page h1");
@@ -1114,10 +1441,25 @@ var FB_CATS = ["bug", "fact", "idea", "other"];
       state.mode = "";
       render();
     }
+    else if (act === "report") {
+      state.fb.cat = "fact";
+      state.fb.page = v || state.tab;
+      goTab("help");
+      var fc0 = document.getElementById("fbCard");
+      if (fc0) {
+        var msgEl = document.getElementById("fbMsg");
+        if (msgEl) { try { msgEl.focus({ preventScroll: true }); } catch (e2) {} }
+        fc0.scrollIntoView({ block: "center" });
+      }
+    }
+    else if (act === "copyaddr") { copyText(v, t("ride.copied")); }
+    else if (act === "problem") { openProblem(parseInt(v, 10)); }
+    else if (act === "changelog") { openChangelog(); }
     else if (act === "share") { openShare(); }
     else if (act === "shareclose") { closeShare(); }
     else if (act === "sharecopy") { copyShare(); }
     else if (act === "sharenative") { nativeShare(); }
+    else if (act === "sharecard") { makeShareCard(); }
     else if (act === "sheet") { openSheet(v); }
     else if (act === "sheetclose") { closeSheet(); }
     else if (act === "trap") { state.openTrap[v] = !state.openTrap[v]; render(); }
@@ -1135,7 +1477,7 @@ var FB_CATS = ["bug", "fact", "idea", "other"];
       if (o[2]) {
         state.sim.i++;
         state.sim.fb = "";
-        if (state.sim.i >= SIM.length) { state.sim.done = true; }
+        if (state.sim.i >= SIM.length) { state.sim.done = true; track("practice_done"); }
       } else { state.sim.fb = SIMFB[state.sim.i] ? t(SIMFB[state.sim.i]) : ""; }
       var box = document.getElementById("simBox");
       if (box) box.innerHTML = renderSim();
@@ -1176,6 +1518,7 @@ var FB_CATS = ["bug", "fact", "idea", "other"];
       return;
     }
     if (field === "contact") state.fb.contact = el.value;
+    else if (field === "hp") state.fb.hp = el.value;
     else if (el && el.getAttribute && el.getAttribute("data-field") === "addr") state.addr = el.value;
   });
 
@@ -1200,6 +1543,7 @@ var FB_CATS = ["bug", "fact", "idea", "other"];
           var n = (navigator.language || "en").toLowerCase();
           if (n.indexOf("ja") === 0) state.lang = "ja";
           else if (n.indexOf("ko") === 0) state.lang = "ko";
+          else if (n.indexOf("zh") === 0) state.lang = "zh";
         }
       }
       var fs = localStorage.getItem("slk_fs");
