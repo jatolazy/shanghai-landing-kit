@@ -61,13 +61,13 @@
     { id: "njr", zh: "\u5357\u4eac\u4e1c\u8def", en: "East Nanjing Road", st: "\u5357\u4eac\u4e1c\u8def", lines: "2 \u00b7 10", km: { pvg: 39, sha: 16 }, walk: 0 },
     { id: "bund", zh: "\u5916\u6ee9", en: "The Bund", st: "\u5357\u4eac\u4e1c\u8def", lines: "2 \u00b7 10", km: { pvg: 39, sha: 16 }, walk: 8 },
     { id: "ljz", zh: "\u9646\u5bb6\u5634", en: "Lujiazui", st: "\u9646\u5bb6\u5634", lines: "2", km: { pvg: 33, sha: 20 }, walk: 0 },
-    { id: "yuyuan", zh: "\u8c6b\u56ed", en: "Yu Garden", st: "\u8c6b\u56ed", lines: "10 \u00b7 14", km: { pvg: 37, sha: 17 }, walk: 4 },
-    { id: "xtd", zh: "\u65b0\u5929\u5730", en: "Xintiandi", st: "\u65b0\u5929\u5730", lines: "10 \u00b7 13", km: { pvg: 40, sha: 15 }, walk: 0 },
+    { id: "yuyuan", zh: "\u8c6b\u56ed", en: "Yu Garden", st: "\u8c6b\u56ed", lines: "10 \u00b7 14", km: { pvg: 37, sha: 17 }, walk: 4, via: { zh: "南京东路", en: "East Nanjing Road", ln: "10" } },
+    { id: "xtd", zh: "\u65b0\u5929\u5730", en: "Xintiandi", st: "\u65b0\u5929\u5730", lines: "10 \u00b7 13", km: { pvg: 40, sha: 15 }, walk: 0, via: { zh: "南京东路", en: "East Nanjing Road", ln: "10" } },
     { id: "jat", zh: "\u9759\u5b89\u5bfa", en: "Jing'an Temple", st: "\u9759\u5b89\u5bfa", lines: "2 \u00b7 7 \u00b7 14", km: { pvg: 45, sha: 10 }, walk: 0 },
-    { id: "xjh", zh: "\u5f90\u5bb6\u6c47", en: "Xujiahui", st: "\u5f90\u5bb6\u6c47", lines: "1 \u00b7 9 \u00b7 11", km: { pvg: 48, sha: 10 }, walk: 0 },
-    { id: "dsn", zh: "\u8fea\u58eb\u5c3c", en: "Disney Resort", st: "\u8fea\u58eb\u5c3c", lines: "11", km: { pvg: 30, sha: 32 }, walk: 0 },
+    { id: "xjh", zh: "\u5f90\u5bb6\u6c47", en: "Xujiahui", st: "\u5f90\u5bb6\u6c47", lines: "1 \u00b7 9 \u00b7 11", km: { pvg: 48, sha: 10 }, walk: 0, via: { zh: "人民广场", en: "People's Square", ln: "1" } },
+    { id: "dsn", zh: "\u8fea\u58eb\u5c3c", en: "Disney Resort", st: "\u8fea\u58eb\u5c3c", lines: "11", km: { pvg: 30, sha: 32 }, walk: 0, via: { zh: "江苏路", en: "Jiangsu Road", ln: "11" } },
     { id: "hqr", zh: "\u8679\u6865\u706b\u8f66\u7ad9", en: "Hongqiao Railway Station", st: "\u8679\u6865\u706b\u8f66\u7ad9", lines: "2 \u00b7 10 \u00b7 17", km: { pvg: 58, sha: 2 }, walk: 0 },
-    { id: "shr", zh: "\u4e0a\u6d77\u706b\u8f66\u7ad9", en: "Shanghai Railway Station", st: "\u4e0a\u6d77\u706b\u8f66\u7ad9", lines: "1 \u00b7 3 \u00b7 4", km: { pvg: 50, sha: 14 }, walk: 0 },
+    { id: "shr", zh: "\u4e0a\u6d77\u706b\u8f66\u7ad9", en: "Shanghai Railway Station", st: "\u4e0a\u6d77\u706b\u8f66\u7ad9", lines: "1 \u00b7 3 \u00b7 4", km: { pvg: 50, sha: 14 }, walk: 0, via: { zh: "人民广场", en: "People's Square", ln: "1" } },
     { id: "zjh", zh: "\u5f20\u6c5f\u9ad8\u79d1", en: "Zhangjiang", st: "\u5f20\u6c5f\u9ad8\u79d1", lines: "2", km: { pvg: 25, sha: 30 }, walk: 0 }
   ];
 
@@ -177,14 +177,23 @@
     try { localStorage.setItem("slk_done", JSON.stringify(state.done)); } catch (e) {}
   }
 
-  function t(k) {
+  function t(k, vars) {
     var e = window.I18N[k];
+    var s;
     if (!e) return k;
     /* Chinese is an overlay (js/i18n.zh.js) rather than a fourth column so the
        three visitor languages stay reviewable; a key missing there falls back
        to English, never to an empty label. */
-    if (state.lang === "zh" && window.I18N_ZH && window.I18N_ZH[k]) return window.I18N_ZH[k];
-    return e[state.lang] || e.en;
+    if (state.lang === "zh" && window.I18N_ZH && window.I18N_ZH[k]) s = window.I18N_ZH[k];
+    else s = e[state.lang] || e.en;
+    /* Three placeholders, spelled out instead of a regex: a translation must
+       never be able to smuggle in a replacement pattern.
+       {a} first line, {st} interchange station, {ln} line to change to. */
+    if (vars) {
+      if (vars.a) s = s.replace("{a}", vars.a);
+      s = s.replace("{st}", vars.st).replace("{ln}", vars.ln);
+    }
+    return s;
   }
   function esc(s) {
     /* Single quotes are escaped too: today every attribute uses double quotes,
@@ -501,21 +510,32 @@
     var f = p ? fare(km) : 0;
     var S = SVC[apt];
     var list = [];
+    /* Most destinations are not on Line 2. Claiming "no line change" for
+       Xujiahui or Disney was plainly wrong: the card now carries the real
+       interchange, and the estimate pays the walk between platforms. */
+    var via = p && p.via;
+    var viaVars = via ? { a: "2", st: state.lang === "en" ? via.en : via.zh, ln: via.ln } : null;
 
     list.push({
-      k: "ride.line2", ic: "metro",
-      time: 60 + Math.round(km * 0.16),
+      /* With an interchange the card is no longer "Line 2" end to end, so the
+         title goes neutral and the meta spells out which line you leave. */
+      k: via ? "ride.metro" : "ride.line2", ic: "metro",
+      time: 60 + Math.round(km * 0.16) + (via ? 8 : 0),
       price: p ? "\u00a5" + f : "\u00a53\u20139",
-      meta: "ride.m2", bag: "bag.metro",
+      meta: via ? "ride.via" : "ride.m2", metaVars: viaVars, bag: "bag.metro",
       note: apt === "pvg" ? t("w.m4s") : "",
       st: svcState(S.metro, now), last: S.metro[1]
     });
 
     if (apt === "pvg") {
       list.push({
-        k: "ride.maglev", ic: "maglev", time: 40,
+        /* 40 min is maglev + Line 2 to People's Square; an off-Line-2
+           destination needs one more ride, so the comparison stays honest. */
+        k: "ride.maglev", ic: "maglev", time: 40 + (via ? 12 : 0),
         price: "\u00a550" + (p ? " + \u00a5" + f : ""),
-        meta: "ride.mm", bag: "bag.maglev", note: "",
+        /* Maglev lands at Longyang Road, so a Line 2 destination needs one
+           change and anything off Line 2 needs two. */
+        meta: via ? "ride.mm2" : "ride.mm", bag: "bag.maglev", note: "",
         st: svcState(S.maglev, now), last: S.maglev[1]
       });
       /* The Airport Link only reaches Hongqiao. Listing it for People's
@@ -641,7 +661,7 @@
         '<div class="body"><div class="row"><span class="nm">' + esc(t(o.k)) +
         (o.rec ? '<span class="tag">' + esc(t("ride.rec")) + "</span>" : "") + "</span>" +
         '<span class="pr">' + esc(o.price) + "</span></div>" +
-        '<p class="meta">' + o.time + " " + esc(t("ride.min")) + " \u00b7 " + esc(t(o.meta)) + "</p>" +
+        '<p class="meta">' + o.time + " " + esc(t("ride.min")) + " \u00b7 " + esc(t(o.meta, o.metaVars)) + "</p>" +
         (o.note && !shut ? '<p class="note">' + esc(o.note) + "</p>" : "") +
         (o.bag ? '<p class="bag"><span class="bi">' + svg(SM.belt, "100%", 1.5) + "</span>" + esc(t(o.bag)) + "</p>" : "") +
         (shut ? '<p class="note off">' + esc(t("ride.notRun")) + " \u00b7 " + esc(t("ride.lastT")) + " " + hhmm(o.last) + "</p>" : "") +
@@ -1314,7 +1334,8 @@ var FB_CATS = ["bug", "fact", "idea", "other"];
     if (!el) return;
     var log = window.CHANGELOG || [];
     var items = log.map(function (e) {
-      var line = e[state.lang] || e.en;
+      /* Chinese is an overlay here too: entries carry their own zh line. */
+      var line = (state.lang === "zh" && e.zh) || e[state.lang] || e.en;
       var src = e.src ? ' <a class="logsrc" href="' + esc(safeUrl(e.src)) + '" target="_blank" rel="noopener">' + esc(t("log.src")) + " &#8599;</a>" : "";
       return '<li class="logitem"><span class="logdate mono">' + esc(e.date) + "</span>" +
         '<span class="logtext">' + esc(line) + src + "</span></li>";
