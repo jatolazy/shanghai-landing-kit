@@ -306,5 +306,28 @@ ok("版本号一条命令可升（bump.js）", fs.existsSync("scripts/bump.js") 
 ok("纯函数单测存在", fs.existsSync("tests/pure.test.js"));
 ok("中文只做界面，不进 sitemap", !/\/zh\//.test(read("sitemap.xml")));
 
+/* -- 目的地换乘：不在 2 号线上的站不能再说“不用换乘” ------------------- */
+/* One PLACES entry per line, so scan line by line: a character window would
+   credit a Line 2 stop with the next entry's via field. */
+var noVia = [], viaPlace = [];
+app.split("\n").forEach(function (line) {
+  var pm = /\{ id: "([a-z]+)"[^\n]*?lines: "([^"]+)"/.exec(line);
+  if (!pm) return;
+  var onL2 = /(^|\D)2(\D|$)/.test(pm[2]);
+  var hasVia = line.indexOf("via:") > -1;
+  if (hasVia) viaPlace.push(pm[1]);
+  if (!onL2 && !hasVia) noVia.push(pm[1]);
+});
+ok("非 2 号线目的地都带换乘方案 (" + (12 - noVia.length) + "/12)", noVia.length === 0, "缺: " + noVia.join(", "));
+ok("换乘方案覆盖 5 个站 (" + viaPlace.length + " 个)", viaPlace.length === 5, viaPlace.join(", "));
+/* Z still points at the zh overlay: section [5] replaces global.window, so
+   reading window.I18N_ZH here would blow up. */
+ok("换乘文案带 {a}/{st}/{ln} 三个占位", ["en", "ja", "ko"].every(function (l) {
+  var v = I["ride.via"][l] || "";
+  return v.indexOf("{a}") > -1 && v.indexOf("{st}") > -1 && v.indexOf("{ln}") > -1;
+}) && ["{a}", "{st}", "{ln}"].every(function (t) { return (Z["ride.via"] || "").indexOf(t) > -1; }));
+ok("卡片渲染时传入占位变量", /t\(o\.meta, o\.metaVars\)/.test(app));
+ok("需要换乘时不再渲染 ride.m2 的“不用换乘”", /meta: via \? "ride\.via" : "ride\.m2"/.test(app));
+
 console.log("\n" + (fail === 0 ? "全部通过" : "有失败项") + ": " + pass + " passed, " + fail + " failed, " + warn + " warning");
 process.exit(fail ? 1 : 0);
