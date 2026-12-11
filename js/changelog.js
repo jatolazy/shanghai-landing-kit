@@ -8,6 +8,15 @@
 window.CHANGELOG = [
   {
     date: "2026-12-11",
+    en: "Opening one of the four common mistakes near the bottom of the ride page no longer throws you back to the top of the page — it opens in place, and your position stays put.",
+    ja: "乗車ページ下部の「よくある落とし穴」を開いてもページ先頭に戻らなくなりました。その場で開き、位置はそのままです。",
+    ko: "승차 페이지 아래쪽의 '자주 하는 실수'를 펼쳐도 페이지 맨 위로 튕기지 않고, 그 자리에서 열립니다.",
+    zh: "点开出行页最下面的「四个容易踩的坑」不会再整页跳回顶部，而是原地展开，阅读位置保持不变。",
+    kind: "app",
+    src: ""
+  },
+  {
+    date: "2026-12-11",
     en: "Routes are now checked per airport: Line 10 direct to Yu Garden and Xintiandi from Hongqiao, Airport Link to the resort, real interchanges elsewhere. Travel times and fares now follow the route instead of a single formula.",
     ja: "出発空港ごとに経路を見直しました。虹橋から豫園・新天地は10号線直通、リゾートへは市域空港線、その他は実際の乗換を案内します。時間と運賃も経路に合わせて計算します。",
     ko: "출발 공항별로 경로를 다시 확인했습니다. 훙차오에서 위위안·신톈디는 10호선 직통, 리조트는 시역공항선, 그 외에는 실제 환승을 안내합니다. 시간과 요금도 경로에 맞게 계산합니다.",
