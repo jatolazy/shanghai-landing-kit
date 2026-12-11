@@ -384,5 +384,11 @@ ok("分享卡对中日文按字符折行", /var cjk = /.test(app) && /units = cj
 ok("未知域名不打印别人的二维码", /return "";\n  \}/.test(app) && /qrSrc\(\) \?/.test(app));
 ok("maskable 图标有独立安全区文件", fs.existsSync("icons/icon-512-maskable.png") && /icon-512-maskable\.png/.test(read("manifest.json")));
 
+/* -- 滚动位置：只有换 tab 才回顶 ------------------------------------------ */
+var trapBranch = (app.match(/act === "trap"\)\s*\{[\s\S]{0,600}?\n    \}/) || [""])[0];
+ok("render() 默认保留滚动位置，需显式 resetTop", /function render\(resetTop\)/.test(app) && /var keep = resetTop \|\| !pg \? 0 : pg\.scrollTop/.test(app));
+ok("只有 goTab 会要求回到顶部", /render\(true\)/.test(app) && (app.match(/render\(true\)/g) || []).length === 1);
+ok("四个坑原地展开，不整页重绘", trapBranch.length > 0 && trapBranch.indexOf("render()") === trapBranch.lastIndexOf("render()") && /acc\.className = "acc"/.test(trapBranch) && /aria-expanded/.test(trapBranch));
+
 console.log("\n" + (fail === 0 ? "全部通过" : "有失败项") + ": " + pass + " passed, " + fail + " failed, " + warn + " warning");
 process.exit(fail ? 1 : 0);
