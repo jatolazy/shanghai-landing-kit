@@ -1,3 +1,13 @@
+/* The "facts checked" date is built from facts.js so a re-check is a one-line
+   change. The literal fallback mirrors facts.js for the standalone validator,
+   which evals this file without loading the browser bundle. */
+var __F = (typeof window !== "undefined" && window.FACTS) || {
+  checkedLocal: {
+    en: "10 December 2026",
+    ja: "2026年12月10日",
+    ko: "2026년 12월 10일"
+  }
+};
 window.I18N = {
   "nav.home":      { en: "Start",    ja: "はじめ",   ko: "시작" },
   "brand.title":   { en: "Shanghai Landing Kit", ja: "上海 到着キット", ko: "상하이 도착 키트" },
@@ -21,7 +31,7 @@ window.I18N = {
   "on.a": { en: "Airport Wi-Fi \u2014 passport scan or a kiosk ticket. Free.", ja: "空港Wi-Fi \u2014 パスポート読み取りか発券機。無料。", ko: "공항 와이파이 \u2014 여권 스캔 또는 발권기. 무료." },
   "on.b": { en: "eSIM \u2014 install before you fly. Keep your home SIM on: payment apps need an SMS code.", ja: "eSIM \u2014 出発前に設定。本国SIMは切らないで。決済アプリはSMS認証が必要です。", ko: "eSIM \u2014 출발 전 설치. 본국 SIM은 켜 두세요. 결제 앱은 SMS 인증이 필요합니다." },
   "on.c": { en: "SIM \u2014 7/15/30-day tourist SIM at the arrivals service centre.", ja: "SIM \u2014 到着ロビーのサービスセンターで7/15/30日。", ko: "SIM \u2014 도착홀 서비스센터에서 7/15/30일." },
-  "home.facts":    { en: "Facts checked 10 Dec 2026", ja: "情報確認日 2026年12月10日", ko: "정보 확인일 2026년 12월 10일" },
+  "home.facts":    { en: "Facts checked " + __F.checkedLocal.en, ja: "情報確認日 " + __F.checkedLocal.ja, ko: "정보 확인일 " + __F.checkedLocal.ko },
 
   "ride.title":    { en: "Airport to city", ja: "空港から市内へ", ko: "공항에서 시내로" },
   "ride.from":     { en: "Where are you?", ja: "今どこ？", ko: "어디에 있나요?" },
@@ -177,7 +187,7 @@ window.I18N = {
   "sim.s5h": { en: "This machine takes cash and QR only.", ja: "この機械は現金とQRのみ。", ko: "이 기계는 현금과 QR만." },
 
   "trust.a": { en: "Made for visitors. Not run by Shanghai Metro, Alipay or WeChat.", ja: "旅行者のために作った非公式ガイド。上海地下鉄・Alipay・WeChatの運営ではありません。", ko: "여행자를 위해 만든 비공식 안내. 상하이 지하철·알리페이·위챗 운영이 아닙니다." },
-  "trust.b": { en: "Fares and rules checked 10 Dec 2026. If a price differs, the machine is right.", ja: "運賃・規則は2026年12月10日確認。表示と違う場合は券売機が正しい。", ko: "운임·규칙은 2026년 12월 10일 확인. 값이 다르면 발매기가 맞습니다." },
+  "trust.b": { en: "Fares and rules checked " + __F.checkedLocal.en + ". If a price differs, the machine is right.", ja: "運賃・規則は" + __F.checkedLocal.ja + "確認。表示と違う場合は券売機が正しい。", ko: "운임·규칙은 " + __F.checkedLocal.ko + " 확인. 값이 다르면 발매기가 맞습니다." },
 
   /* ---------- feedback ---------- */
   "fb.cardT":    { en: "Help us fix this", ja: "改善に協力してください", ko: "개선에 도와주세요" },
@@ -202,10 +212,21 @@ window.I18N = {
   /* "No tracking" was too absolute: the host and FormSubmit both log IP/UA in
      their server logs even though we drop no cookie or pixel. Saying what is
      actually true is both honest and the safer read under GDPR/APPI/PIPA. */
-  "fb.privacy":  { en: "We send only your message and optional email. No analytics, no ads, no tracking cookies.", ja: "送信するのはメッセージと任意のメールのみ。解析・広告・追跡Cookieはありません。", ko: "보내는 것은 메시지와 선택 이메일뿐입니다. 분석·광고·추적 쿠키는 없습니다." },
+  "fb.privacy":  { en: "We send only your message and optional email. Separately, four anonymous usage counters (tab opens, practice done) help us improve it \u2014 no device ID, no ads, no tracking cookies.", ja: "送信するのはメッセージと任意のメールのみ。別途、4つの匿名利用カウント（タブを開く・練習完了）を改善のために記録します。端末ID・広告・追跡Cookieはありません。", ko: "보내는 것은 메시지와 선택 이메일뿐입니다. 별도로 개선을 위해 4가지 익명 사용 카운터(탭 열기, 연습 완료)를 기록합니다. 기기 ID·광고·추적 쿠키는 없습니다." },
   "fb.privacy2": { en: "Your message is stored in a database and, as a backup, forwarded by FormSubmit.co. Those providers keep normal server logs (IP, browser) for a short time.", ja: "メッセージはデータベースに保存され、予備としてFormSubmit.co経由で転送されます。各サービスは通常のサーバーログ（IP・ブラウザ）を短期間保持します。", ko: "메시지는 데이터베이스에 저장되고 예비로 FormSubmit.co를 통해 전달됩니다. 해당 서비스는 일반 서버 로그(IP·브라우저)를 짧게 보관합니다." },
   "fb.privacy3": { en: "Want it deleted? Send the same email again and ask.", ja: "削除を希望する場合は、同じメールから削除希望とご連絡ください。", ko: "삭제를 원하시면 같은 이메일로 요청해 주세요." },
   "fb.tooLong":  { en: "That is the limit for one message. Please shorten it.", ja: "1通の上限に達しました。短くしてください。", ko: "한 건의 한도입니다. 짧게 줄여 주세요." },
+  "fb.cooldown": { en: "Just sent. Please wait a minute before sending again.", ja: "送信しました。もう一度送る前に1分お待ちください。", ko: "방금 전송했습니다. 다시 보내기 전에 1분 기다려 주세요." },
+  "fb.report":   { en: "Something wrong on this page? Tell us", ja: "このページに間違いがありますか？教えてください", ko: "이 페이지에 잘못된 점이 있나요? 알려주세요" },
+  "log.open":    { en: "What changed", ja: "更新履歴", ko: "변경 내역" },
+  "log.title":   { en: "What changed", ja: "更新履歴", ko: "변경 내역" },
+  "log.sub":     { en: "Dates we re-checked a fare or a time. If you remember a different number, this is where it moved.", ja: "運賃や時刻を再確認した日。違う数字を覚えていれば、ここで変わっています。", ko: "요금이나 시간을 다시 확인한 날짜. 다른 숫자를 기억한다면 여기서 바뀌었습니다." },
+  "log.src":     { en: "Source", ja: "出典", ko: "출처" },
+  "card.make":   { en: "Make a share card", ja: "共有カードを作る", ko: "공유 카드 만들기" },
+  "card.making": { en: "Making the card\u2026", ja: "カードを作成中\u2026", ko: "카드 만드는 중\u2026" },
+  "card.title":  { en: "The first 30 minutes in Shanghai", ja: "上海での最初の30分", ko: "상하이에서의 첫 30분" },
+  "card.done":   { en: "All three done", ja: "3つとも完了", ko: "세 가지 모두 완료" },
+  "card.fail":   { en: "Could not make the card on this device. Use Copy link instead.", ja: "この端末ではカードを作成できませんでした。リンクをコピーしてください。", ko: "이 기기에서는 카드를 만들 수 없습니다. 링크 복사를 사용하세요." },
 
   /* ---------- v1.3 · home checklist ---------- */
   "home.of3":     { en: "of 3 done", ja: "/3 完了", ko: "/3 완료" },
@@ -303,6 +324,7 @@ window.I18N = {
   "help.enlarge": { en: "Tap any card to show it full screen", ja: "カードをタップすると全画面表示になります", ko: "카드를 누르면 전체 화면으로 보여줄 수 있습니다" },
   "sheet.close": { en: "Close", ja: "閉じる", ko: "닫기" },
   "sheet.driver": { en: "Hand the phone over, screen up", ja: "画面を相手に向けて渡してください", ko: "화면을 상대에게 향해 건네세요" },
+  "sheet.wakeHint": { en: "Tip: set Auto-Lock to Never and turn brightness up before handing the phone over.", ja: "渡す前に「自動ロック」を「なし」にし、画面の明るさを上げてください。", ko: "건네기 전에 자동 잠금을 '사용 안 함'으로 하고 화면 밝기를 높이세요." },
 
   /* ---------- v1.3 · luggage, simulator result, install ---------- */
   "bag.metro":  { en: "Lifts at most stations, but expect two security queues and a crowded carriage.", ja: "多くの駅にエレベーターあり。ただし保安検査が2回、車内は混雑します。", ko: "대부분 역에 엘리베이터가 있지만 보안 검색이 두 번, 객차는 혼잡합니다." },
@@ -351,6 +373,52 @@ window.I18N = {
   "sim.h9":  { en: "Alipay or WeChat", ja: "AlipayまたはWeChat", ko: "알리페이 또는 위챗" },
   "sim.h10": { en: "the card is for the gate, not this machine", ja: "このカードは改札用。券売機では使えません", ko: "이 카드는 개찰구용. 발매기에서는 쓸 수 없습니다" },
   "practice.gateOpen": { en: "OPEN", ja: "開", ko: "열림" },
+
+  /* ---------- v2 · 出口 / 最后一公里 (F-3) ---------- */
+  "ride.copyAddr": { en: "Copy Chinese address", ja: "中国語の住所をコピー", ko: "중국어 주소 복사" },
+  "ride.copied":   { en: "Address copied", ja: "コピーしました", ko: "복사했습니다" },
+  "ride.amap":     { en: "Open in Amap (高德)", ja: "Amap（高德）で開く", ko: "Amap(高德)에서 열기" },
+  "ride.amapNote": { en: "The last leg is a map job. Amap works in mainland China; Google Maps does not. This page stops at the gate.", ja: "最後の区間は地図で。Amapは中国本土で使えます（Googleマップは不可）。このページは改札まで。", ko: "마지막 구간은 지도로. Amap은 중국 본토에서 작동합니다(구글 지도 불가). 이 페이지는 개찰구까지." },
+
+  /* ---------- v2 · 站台方向 (F-5) ---------- */
+  "ride.platT": { en: "Which platform, and where it goes", ja: "どちらのホームか、行き先", ko: "어느 승강장, 어디로 가는지" },
+  "ride.platPvg": { en: "From Pudong, the city direction is 往蟠祥路 (Panxiang Road). The front board shows the terminus. Some trains short-turn at 广兰路 (Guanglan Rd) \u2014 get off there and wait for the next on the same platform. That is normal, not an ejection.", ja: "浦東から市内方面は「往蟠祥路（パンシャンルー）」。前面表示が終点を示します。一部は広蘭路止まり\u2014そこで降り、同じホームの次発を待つだけ。降ろされるのではなく通常運転です。", ko: "푸둥에서 시내 방면은 往蟠祥路(판샹루)입니다. 앞면에 종착역이 표시됩니다. 일부 열차는 广兰路 종착 \u2014 거기서 내려 같은 승강장의 다음 열차를 기다리면 됩니다. 쫓겨나는 게 아니라 정상 운행입니다." },
+  "ride.platSha": { en: "From Hongqiao, both Line 2 and Line 10 run toward the city. Check the terminus on the front board before boarding \u2014 the two directions use opposite platforms.", ja: "虹橋からは2号線も10号線も市内方面へ。乗る前に前面の終点を確認を\u2014逆方向は別ホームです。", ko: "훙차오에서는 2호선과 10호선 모두 시내 방면으로 갑니다. 타기 전에 앞면 종착역을 확인하세요 \u2014 반대 방향은 반대 승강장입니다." },
+
+  /* ---------- v2 · 下车提醒卡 (F-9) ---------- */
+  "ride.remind": { en: "Remind me to get off", ja: "降りる駅を教えて", ko: "내릴 역 알려주기" },
+  "ride.remindCn": { en: "Please remind me to get off at", ja: "で降りるよう教えてください", ko: "에서 내리라고 알려주세요" },
+
+  /* ---------- v2 · 联网专屏 (F-1) ---------- */
+  "net.title": { en: "Get online first", ja: "まずネットにつなぐ", ko: "먼저 인터넷 연결" },
+  "net.sub": { en: "Nothing else works without a connection. Three ways, fastest first.", ja: "つながらないと何も始まりません。早い順に3つ。", ko: "연결 없이는 아무것도 안 됩니다. 빠른 순서로 세 가지." },
+  "net.wifiT": { en: "Airport Wi-Fi", ja: "空港Wi-Fi", ko: "공항 와이파이" },
+  "net.wifiB": { en: "Free. Connect to the airport SSID, then either scan your passport at the kiosk or take a printed access code. Pudong and Hongqiao both do this at arrivals.", ja: "無料。空港のSSIDにつなぎ、発券機でパスポートを読み取るか、印刷されたアクセスコードを受け取ります。浦東も虹橋も到着ロビーで可能。", ko: "무료. 공항 SSID에 연결한 뒤 발권기에서 여권을 스캔하거나 인쇄된 접속 코드를 받으세요. 푸둥·훙차오 모두 도착홀에서 가능합니다." },
+  "net.esimT": { en: "eSIM (set up before you fly)", ja: "eSIM（出発前に設定）", ko: "eSIM (출발 전 설정)" },
+  "net.esimB": { en: "Install and test it at home. Keep your home SIM switched on: Alipay and your bank send an SMS code you must receive on landing.", ja: "自宅で設定・テストを。本国SIMは切らないで。Alipayや銀行は着陸後に受け取るSMS認証を送ります。", ko: "집에서 설치·테스트하세요. 본국 SIM은 켜 두세요. 알리페이와 은행이 도착 후 받을 SMS 인증을 보냅니다." },
+  "net.simT": { en: "Tourist SIM", ja: "旅行者SIM", ko: "여행자 SIM" },
+  "net.simB": { en: "7, 15 or 30-day data SIM at the arrivals service centre. Needs your passport. Slower to queue for than Wi-Fi, but it keeps working across the city.", ja: "到着ロビーのサービスセンターで7・15・30日のデータSIM。パスポートが必要。Wi-Fiより並びますが、市内でも使えます。", ko: "도착홀 서비스센터에서 7·15·30일 데이터 SIM. 여권 필요. 와이파이보다 줄을 서야 하지만 시내에서도 작동합니다." },
+  "net.stepT": { en: "Then go to Pay", ja: "次は支払いへ", ko: "다음은 결제" },
+
+  /* ---------- v2 · 指认式诊断 (F-2) ---------- */
+  "pb.title": { en: "Stuck? Point at the screen", ja: "困ったら画面を指す", ko: "막히면 화면을 가리키세요" },
+  "pb.sub": { en: "Pick the screen that looks like yours. You get one action and a card to show staff \u2014 no need to explain in words.", ja: "自分の画面に近いものを選ぶだけ。やることが1つと、係員に見せるカードが出ます。言葉で説明は不要。", ko: "내 화면과 비슷한 것을 고르세요. 할 일 하나와 직원에게 보여줄 카드가 나옵니다. 말로 설명할 필요 없습니다." },
+  "pb.gateT": { en: "The gate will not open", ja: "改札が開かない", ko: "개찰구가 안 열림" },
+  "pb.gateA": { en: "Same card in, same card out. If you tapped your phone in, tap the same phone out \u2014 not a plastic card. If it still fails, go to the staffed window beside the gates.", ja: "入場と同じカードで出場を。スマホで入ったら同じスマホで\u2014カード不可。それでもだめなら改札横の窓口へ。", ko: "입장과 같은 카드로 퇴장하세요. 폰으로 들어왔으면 같은 폰으로 \u2014 카드 안 됨. 그래도 안 되면 개찰구 옆 창구로." },
+  "pb.balT": { en: "Not enough balance", ja: "残高不足", ko: "잔액 부족" },
+  "pb.balA": { en: "Top up at the add-value machine or the staffed window. The gate will not open until you do \u2014 do not force it.", ja: "チャージ機か窓口でチャージを。チャージするまで改札は開きません\u2014押し通さないで。", ko: "충전기나 창구에서 충전하세요. 충전 전에는 개찰구가 열리지 않습니다 \u2014 억지로 밀지 마세요." },
+  "pb.cardT": { en: "The machine will not take my card", ja: "券売機がカードを受け付けない", ko: "발매기가 카드를 안 받음" },
+  "pb.cardA": { en: "Ticket machines take cash and QR only, not tapped cards. A Visa or Mastercard opens the gate directly \u2014 skip the machine and tap the gate.", ja: "券売機は現金とQRのみ。タッチ決済は不可。Visa/Mastercardは改札で直接タッチ\u2014券売機を飛ばしてください。", ko: "발매기는 현금과 QR만. 카드 태그 불가. Visa/Mastercard는 개찰구에서 바로 태그 \u2014 발매기를 건너뛰세요." },
+  "pb.swallowT": { en: "The machine swallowed my ticket", ja: "切符が機械に吸い込まれた", ko: "발매기가 표를 삼켰음" },
+  "pb.swallowA": { en: "Do not walk away. Press the call button on the machine, or go to the staffed window \u2014 staff can retrieve it and let you through.", ja: "その場を離れないで。券売機の呼び出しボタンか窓口へ\u2014係員が取り出して通してくれます。", ko: "자리를 떠나지 마세요. 발매기 호출 버튼이나 창구로 \u2014 직원이 꺼내서 통과시켜 줍니다." },
+  "pb.lostT": { en: "I am lost", ja: "道に迷った", ko: "길을 잃음" },
+  "pb.lostA": { en: "Show the address card to a staff member or at the information desk. Do not follow anyone who offers a taxi inside the station.", ja: "係員か案内所に住所カードを見せて。駅構内でタクシーを勧める人にはついていかないで。", ko: "직원이나 안내소에 주소 카드를 보여주세요. 역 안에서 택시를 권하는 사람을 따라가지 마세요." },
+  "pb.topupT": { en: "I need to top up", ja: "チャージしたい", ko: "충전하고 싶음" },
+  "pb.topupA": { en: "Add-value machines take notes and coins. The staffed window takes everything. Keep the receipt if the balance looks wrong.", ja: "チャージ機は紙幣・硬貨可。窓口は何でも可。残高がおかしければレシートを保管。", ko: "충전기는 지폐·동전 가능. 창구는 모두 가능. 잔액이 이상하면 영수증을 보관하세요." },
+  "pb.passedT": { en: "I missed my stop", ja: "乗り過ごした", ko: "지나쳤음" },
+  "pb.passedA": { en: "Get off at the next station and take the train back one stop in the opposite direction. Exit and re-enter if the gate charges you again.", ja: "次の駅で降り、逆方向で1駅戻る。改札で再度課金されたら一度出て入り直し。", ko: "다음 역에서 내려 반대 방향으로 한 정거장 되돌아가세요. 개찰구에서 다시 과금되면 나갔다 다시 들어오세요." },
+  "pb.readT": { en: "I cannot read the screen", ja: "画面が読めない", ko: "화면을 못 읽음" },
+  "pb.readA": { en: "Tap the 中文 / English button at the top-right of the screen. If there is none, show this phone to staff \u2014 the card says what you need.", ja: "画面右上の「中文／English」を押す。なければこのスマホを係員に見せて\u2014カードに用件が書いてあります。", ko: "화면 오른쪽 위 中文/English 버튼을 누르세요. 없으면 이 폰을 직원에게 보여주세요 \u2014 카드에 용건이 적혀 있습니다." },
 
   /* ---------- v1.3.2 · 分享 ---------- */
   "share.btn":     { en: "Share", ja: "共有", ko: "공유" },
